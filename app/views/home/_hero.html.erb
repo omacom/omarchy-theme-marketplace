@@ -1,10 +1,15 @@
-<section id="home" class="relative flex flex-col items-center overflow-hidden border-b border-border px-6 py-14 text-center">
-  <div class="pointer-events-none absolute inset-0 opacity-40"
-       style="background: radial-gradient(60% 50% at 50% 0%, color-mix(in oklch, var(--primary) 18%, transparent), transparent 70%);"
-       aria-hidden="true"></div>
+<section id="home" class="relative flex flex-col items-center overflow-hidden border-b border-border px-6 py-14 text-center"
+         style="background-image: radial-gradient(ellipse 56% 58% at 50% 34%, color-mix(in srgb, var(--primary) 6%, transparent) 0%, transparent 72%);"
+         data-controller="hero-grid">
+  <%# Pixel grid drawn by hero_grid_controller.js, as on the Omarchy plugin marketplace. %>
+  <canvas class="pointer-events-none absolute inset-0 z-0 size-full opacity-[.28] [mask-image:linear-gradient(to_bottom,#000_0%,#000_88%,transparent_100%)] md:opacity-100"
+          data-hero-grid-target="canvas" aria-hidden="true"></canvas>
 
   <div class="relative z-10 flex w-full max-w-lg flex-col items-center">
-    <%= render "brand/wordmark", label: "Omarchy", class: "h-12 w-auto text-primary sm:h-24" %>
+    <%# Pixel wordmark drawn by hero_wordmark_controller.js, as on the Omarchy plugin marketplace; click replays the etch. %>
+    <div role="img" aria-label="Omarchy" class="aspect-[81/19] h-12 cursor-pointer sm:h-24" data-controller="hero-wordmark">
+      <canvas class="block size-full [image-rendering:pixelated]" width="972" height="228" data-hero-wordmark-target="canvas"></canvas>
+    </div>
 
     <p class="mt-4 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
       Choose from <span class="font-medium tracking-[0.18em] text-primary uppercase"><%= catalog.size %> Community Themes</span> for Omarchy.

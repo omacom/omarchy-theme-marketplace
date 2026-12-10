@@ -8,10 +8,13 @@
     <a href="<%= root_path %>" class="group -ml-1.5 flex min-h-7 shrink-0 items-center gap-[7px] border border-transparent px-1.5 font-mono text-[11px] font-bold tracking-[.04em] whitespace-nowrap text-foreground uppercase transition-colors hover:border-border hover:bg-accent sm:text-[11.5px]"
        aria-label="Omarchy Themes home">
       <span class="block h-[17px] w-[74px] flex-none bg-primary [mask:url(/brand/omarchy-wordmark.svg)_center/contain_no-repeat] group-hover:brightness-115" aria-hidden="true"></span>
-      <span>Theme Marketplace</span>
+      <span class="hidden sm:inline">Theme Marketplace</span>
     </a>
 
     <div class="ml-auto flex items-center gap-1.5">
+      <% on_artists = controller_name == "artists" %>
+      <%= link_to "Artists", artists_path, "aria-current": (on_artists ? "page" : nil),
+            class: "flex h-7 items-center px-2 pt-0.5 font-mono text-[11px] font-semibold tracking-[.05em] uppercase leading-none transition-colors hover:text-primary #{on_artists ? "text-primary" : "text-muted-foreground"}" %>
       <%= ui_button href: guide_path, variant: :nav, size: :nav do %>Submit a theme <span aria-hidden="true">→</span><% end %>
       <%= render "layouts/theme_toggle" %>
     </div>

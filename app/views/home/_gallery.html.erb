@@ -47,7 +47,7 @@
           <label class="<%= button_class(variant: (query.color ? :default : :outline), size: :sm, class: "relative cursor-pointer gap-1.5 focus-within:ring-2 focus-within:ring-ring") %>">
             <span class="size-2.5 rounded-full"
                   style="background: <%= query.color || "conic-gradient(#f7768e, #e0af68, #9ece6a, #2ac3de, #7aa2f7, #bb9af7, #f7768e)" %>"></span>
-            <%= query.color || "Any colour" %>
+            <%= query.color || "Other" %>
             <%= f.color_field :color, value: query.color || "#7aa2f7", id: "gallery-color", "aria-label": "Find themes with a colour",
                   class: "absolute inset-0 size-full cursor-pointer opacity-0", onchange: "this.form.requestSubmit()" %>
           </label>

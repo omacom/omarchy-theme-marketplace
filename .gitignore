@@ -36,3 +36,9 @@ plan.md
 
 .claude/
 .DS_Store
+
+# Cloudflare Worker wrapper
+/.dev.vars*
+/node_modules/
+/.wrangler/
+/worker-configuration.d.ts

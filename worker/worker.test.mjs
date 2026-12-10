@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { ContainerRunner, prepareRequest } from "./runtime.mjs";
+
+const dockerignoreLines = new Set(
+  readFileSync(new URL("../.dockerignore", import.meta.url), "utf8").split(/\r?\n/),
+);
+
+function createFakeContainer(initialImage = "img@sha256:aaa") {
+  let running = false;
+  let activeImage = "";
+  let healthReady = false;
+  let starts = 0;
+  let destroys = 0;
+  /** @type {string[]} */
+  const events = [];
+  /** @type {(() => void) | undefined} */
+  let unblockHealth;
+
+  const container = {
+    images: { base: initialImage },
+    get running() {
+      return running;
+    },
+    set running(value) {
+      running = value;
+    },
+    async inspect() {
+      return running ? { image: activeImage } : null;
+    },
+    async destroy() {
+      destroys++;
+      running = false;
+      activeImage = "";
+      healthReady = false;
+      events.push("destroy");
+    },
+    start(options) {
+      starts++;
+      running = true;
+      activeImage = options.image;
+      healthReady = false;
+      events.push(`start:${options.image}`);
+    },
+    async setInactivityTimeout() {},
+    getTcpPort() {
+      return {
+        async fetch(input) {
+          const url = typeof input === "string" ? input : input.url;
+          if (url === "http://localhost/up") {
+            if (!healthReady) {
+              await new Promise((resolve) => {
+                unblockHealth = () => {
+                  healthReady = true;
+                  resolve(undefined);
+                };
+              });
+            }
+            events.push("health:200");
+            return new Response("ok", { status: 200 });
+          }
+          events.push(`request:${healthReady ? "ready" : "early"}`);
+          if (!healthReady) return new Response("not ready", { status: 502 });
+          return new Response("ok", { status: 200 });
+        },
+      };
+    },
+  };
+
+  return {
+    container,
+    events,
+    get starts() { return starts; },
+    get destroys() { return destroys; },
+    markHealthy() {
+      healthReady = true;
+      unblockHealth?.();
+    },
+    stop() {
+      running = false;
+      healthReady = false;
+    },
+  };
+}
+
+test("prepareRequest downgrades scheme to http, preserves host and redirect, strips spoofable headers", () => {
+  const incoming = new Request("https://themes.omarchy.org/themes?q=nord", {
+    redirect: "manual",
+    headers: {
+      forwarded: "proto=http;host=evil.example",
+      "x-forwarded-host": "evil.example",
+      "x-forwarded-ssl": "off",
+      "x-forwarded-proto": "http",
+      accept: "text/html",
+    },
+  });
+
+  const forwarded = prepareRequest(incoming);
+  assert.equal(forwarded.url, "http://themes.omarchy.org/themes?q=nord");
+  assert.equal(forwarded.headers.get("forwarded"), null);
+  assert.equal(forwarded.headers.get("x-forwarded-host"), null);
+  assert.equal(forwarded.headers.get("x-forwarded-ssl"), null);
+  assert.equal(forwarded.headers.get("x-forwarded-proto"), "https");
+  assert.equal(forwarded.headers.get("accept"), "text/html");
+  assert.equal(forwarded.redirect, "manual");
+});
+
+test("overlapping requests during a same-image restart both wait for /up", async () => {
+  const fake = createFakeContainer("img@sha256:v1");
+  const runner = new ContainerRunner({
+    container: fake.container,
+    port: 8080,
+    inactivityTimeoutMs: 900_000,
+    entrypoint: ["/rails/bin/rails", "server"],
+    env: {},
+    wait: async () => {},
+  });
+
+  // Initial cold boot succeeds, so readyImage matches images.base.
+  const boot = runner.fetch(new Request("https://themes.omarchy.org/"));
+  await new Promise((r) => setTimeout(r, 10));
+  fake.markHealthy();
+  assert.equal((await boot).status, 200);
+
+  // Container stops after idle sleep, keeping the same target image.
+  fake.stop();
+  fake.events.length = 0;
+
+  // Request 1 triggers restart (container.running flips true while /up is still pending).
+  const req1 = runner.fetch(new Request("https://themes.omarchy.org/a"));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(fake.container.running, true);
+
+  // Request 2 arrives before /up succeeds and must wait rather than hitting port 8080 early.
+  const req2 = runner.fetch(new Request("https://themes.omarchy.org/b"));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(fake.events, ["start:img@sha256:v1"]);
+
+  fake.markHealthy();
+  const [res1, res2] = await Promise.all([req1, req2]);
+  assert.equal(res1.status, 200);
+  assert.equal(res2.status, 200);
+  assert.equal(fake.starts, 2);
+  assert.deepEqual(fake.events, ["start:img@sha256:v1", "health:200", "request:ready", "request:ready"]);
+});
+
+test("deploying a new image destroys the stale container and starts the new image", async () => {
+  const fake = createFakeContainer("img@sha256:v1");
+  const runner = new ContainerRunner({
+    container: fake.container,
+    port: 8080,
+    inactivityTimeoutMs: 900_000,
+    entrypoint: ["/rails/bin/rails", "server"],
+    env: {},
+    wait: async () => {},
+  });
+
+  const first = runner.fetch(new Request("https://themes.omarchy.org/"));
+  await new Promise((r) => setTimeout(r, 10));
+  fake.markHealthy();
+  assert.equal((await first).status, 200);
+
+  // Deploy updates images.base while the old container is still running.
+  fake.container.images.base = "img@sha256:v2";
+  const second = runner.fetch(new Request("https://themes.omarchy.org/"));
+  await new Promise((r) => setTimeout(r, 10));
+  fake.markHealthy();
+  assert.equal((await second).status, 200);
+  assert.equal(fake.destroys, 1);
+  assert.equal(fake.starts, 2);
+});
+
+test("Docker build context excludes Worker wrapper files and local dev secrets", () => {
+  for (const entry of [
+    "/.dev.vars*",
+    "/worker",
+    "/wrangler.jsonc",
+    "/package.json",
+    "/package-lock.json",
+    "/.wrangler",
+  ]) {
+    assert.ok(dockerignoreLines.has(entry), `missing exact line ${entry} in .dockerignore`);
+  }
+});

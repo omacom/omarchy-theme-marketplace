@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "omarchy-themes",
+  "account_id": "220c20627547d8661d630c98a00a79aa",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "themes.omarchy.org", "custom_domain": true }
+  ],
+  "containers": [
+    {
+      "class_name": "ThemesSite",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "THEMES_SITE", "class_name": "ThemesSite" }
+    ]
+  },
+  "exports": {
+    "ThemesSite": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "CDN_BASE_URL": "https://cdn.themes.omarchy.org"
+  },
+  "secrets": {
+    "required": ["SECRET_KEY_BASE"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

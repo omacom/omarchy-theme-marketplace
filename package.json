@@ -1,0 +1,14 @@
+{
+  "name": "omarchy-themes-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "wrangler types && tsc -p tsconfig.json && node --test worker/worker.test.mjs && wrangler deploy --dry-run --containers-rollout=none",
+    "types": "wrangler types",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "wrangler": "4.173.1"
+  }
+}

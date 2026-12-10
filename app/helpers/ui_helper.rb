@@ -7,7 +7,11 @@ module UiHelper
     secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
     ghost: "border-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
     destructive: "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-    link: "border-transparent text-primary underline-offset-4 hover:underline"
+    link: "border-transparent text-primary underline-offset-4 hover:underline",
+    # Header buttons, after the Omarchy plugin marketplace: quiet while the header sits over the home
+    # hero (`data-over-hero` on the `group/header`, set by header_controller.js), filled with --primary on hover.
+    nav: "border-input bg-secondary font-mono text-[11px] font-semibold tracking-[.05em] text-foreground uppercase hover:border-primary hover:bg-primary hover:text-primary-foreground group-data-[over-hero]/header:border-transparent group-data-[over-hero]/header:bg-transparent group-data-[over-hero]/header:font-normal group-data-[over-hero]/header:text-muted-foreground group-data-[over-hero]/header:hover:border-primary group-data-[over-hero]/header:hover:bg-primary group-data-[over-hero]/header:hover:text-primary-foreground",
+    nav_icon: "border-border bg-transparent text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground group-data-[over-hero]/header:border-transparent group-data-[over-hero]/header:hover:border-primary"
   }.freeze
 
   BUTTON_SIZES = {
@@ -15,6 +19,7 @@ module UiHelper
     xs: "h-6 gap-1 rounded-none px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
     sm: "h-7 gap-1 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
     lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+    nav: "h-7 gap-1.5 px-[9px] pt-0.5 leading-none",
     icon: "size-8",
     icon_xs: "size-6 rounded-none [&_svg:not([class*='size-'])]:size-3",
     icon_sm: "size-7 rounded-none",

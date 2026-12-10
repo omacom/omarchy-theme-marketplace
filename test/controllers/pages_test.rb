@@ -12,7 +12,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-slot=card] a[title='GitHub stars']", count: 0
     assert_select "footer"
     assert_select "header nav a", text: "Guide", count: 0
-    assert_select "header a[href=?]", guide_path, text: "Submit a theme"
+    assert_select "header a[href=?]", guide_path, text: /\ASubmit a theme\b/
     assert_select "#submit", count: 0
   end
 

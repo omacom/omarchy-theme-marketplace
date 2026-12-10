@@ -1,8 +1,9 @@
 <%# On the home page the header is see-through over the hero until the page scrolls (header_controller.js),
-    as on the Omarchy plugin marketplace; every other page gets the solid header straight away. %>
+    and its buttons stay quiet until the hero is behind it, as on the Omarchy plugin marketplace;
+    every other page gets the solid header and buttons straight away. %>
 <% overlay = current_page?(root_path) %>
-<header class="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-lg transition-[background-color,border-color] duration-200 data-[transparent]:border-transparent data-[transparent]:bg-transparent data-[transparent]:backdrop-blur-none"
-        <% if overlay %>data-controller="header" data-transparent<% end %>>
+<header class="group/header sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-lg transition-[background-color,border-color] duration-200 data-[transparent]:border-transparent data-[transparent]:bg-transparent data-[transparent]:backdrop-blur-none"
+        <% if overlay %>data-controller="header" data-transparent data-over-hero<% end %>>
   <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
     <a href="<%= root_path %>" class="group -ml-1.5 flex min-h-7 shrink-0 items-center gap-[7px] border border-transparent px-1.5 font-mono text-[11px] font-bold tracking-[.04em] whitespace-nowrap text-foreground uppercase transition-colors hover:border-border hover:bg-accent sm:text-[11.5px]"
        aria-label="Omarchy Themes home">
@@ -11,7 +12,7 @@
     </a>
 
     <div class="ml-auto flex items-center gap-1.5">
-      <%= ui_button "Submit a theme", href: guide_path %>
+      <%= ui_button href: guide_path, variant: :nav, size: :nav do %>Submit a theme <span aria-hidden="true">→</span><% end %>
       <%= render "layouts/theme_toggle" %>
     </div>
   </div>

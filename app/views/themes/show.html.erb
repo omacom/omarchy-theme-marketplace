@@ -47,9 +47,9 @@
     <%# Install: one full-width bar so the command never has to truncate. %>
     <div class="mt-5 border border-border bg-card text-card-foreground">
       <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-        <div class="shrink-0 sm:w-40">
+        <div class="shrink-0">
           <p class="text-sm font-medium">Install</p>
-          <p class="mt-0.5 text-xs text-muted-foreground">Run in a terminal to install and apply.</p>
+          <p class="mt-0.5 text-xs text-muted-foreground sm:whitespace-nowrap">Run in a terminal</p>
         </div>
         <div class="flex min-w-0 flex-1 items-stretch gap-1.5">
           <code class="min-w-0 flex-1 overflow-x-auto border border-input bg-input/30 px-2.5 py-2 text-xs whitespace-nowrap"><%= @theme.install %></code>
@@ -64,7 +64,7 @@
         </div>
       </div>
       <p class="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-        Installs the validated commit <span class="font-mono text-foreground"><%= @theme.short_commit %></span>. Or browse from Omarchy: menu → <span class="text-foreground">Install → Style → Theme</span>.
+        Or browse from Omarchy: menu → <span class="text-foreground">Install → Style → Theme</span>.
       </p>
     </div>
 
@@ -77,11 +77,14 @@
       { label: "Wallpapers", text: "#{@theme.backgrounds["count"].to_i}#{" + video" if @theme.backgrounds["has_video"]}" },
       { label: "Updated", text: @theme.pushed_at ? @theme.pushed_at.to_date.to_fs(:long) : "—", time: @theme.pushed_at },
       { label: "Listed", text: @theme.added_at&.to_fs(:long) || "—" },
-      { label: "Validated", text: @theme.short_commit, href: @theme.commit_url, title: "The commit the marketplace checked", mono: true }
+      { label: "Validated", text: @theme.short_commit, href: @theme.commit_url, title: "The commit the marketplace checked", mono: true,
+        note: "Installs the validated commit." }
     ] %>
-    <dl class="mt-5 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
-      <% details.each do |d| %>
-        <div class="bg-card px-4 py-3">
+    <%# Four across, then the last three share the bottom row (a 12-column grid: 3 + 3 + 3 + 3, then
+        4 + 4 + 4). On phones, two across with the odd one out spanning the row. %>
+    <dl class="mt-5 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-12">
+      <% details.each_with_index do |d, i| %>
+        <div class="bg-card px-4 py-3 <%= i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
           <dt class="text-[11px] font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
           <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
             <% if d[:href] %>
@@ -92,11 +95,8 @@
               <%= d[:text] %>
             <% end %>
           </dd>
+          <% if d[:note] %><dd class="mt-0.5 text-xs text-muted-foreground"><%= d[:note] %></dd><% end %>
         </div>
-      <% end %>
-      <%# Pad the last row so the gap-px border background doesn't show through empty cells. %>
-      <% (-details.size % 4).times do %>
-        <div class="bg-card" aria-hidden="true"></div>
       <% end %>
     </dl>
   </div>

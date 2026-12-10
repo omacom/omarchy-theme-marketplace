@@ -61,7 +61,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "code", text: /https:/, count: 0
     assert_select "[data-preview=terminal]"
     assert_select "[data-preview=editor]"
-    assert_select "[data-preview=fastfetch]"
+    assert_select "[data-preview=btop]"
+    assert_select "[data-preview=files]"
     assert_select "[data-preview=desktop]"
     assert_select "[style*='--p-accent: #']"
     assert_select "body[style*='--primary: light-dark(']"

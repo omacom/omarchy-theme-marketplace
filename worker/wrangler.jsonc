@@ -2,7 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "omarchy-themes",
   "account_id": "220c20627547d8661d630c98a00a79aa",
-  "main": "worker/index.ts",
+  "main": "index.ts",
   "compatibility_date": "2026-12-10",
   "workers_dev": false,
   "preview_urls": false,
@@ -15,7 +15,8 @@
       "scheduling_policy": "durable_object",
       "images": {
         "base": {
-          "dockerfile": "./Dockerfile"
+          "dockerfile": "../Dockerfile",
+          "build_context": ".."
         }
       }
     }

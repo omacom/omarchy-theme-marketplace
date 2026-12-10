@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "wrangler types && tsc -p tsconfig.json && node --test worker/worker.test.mjs && wrangler deploy --dry-run --containers-rollout=none",
+    "check": "wrangler types && tsc -p tsconfig.json && node --test worker.test.mjs && wrangler deploy --dry-run --containers-rollout=none",
     "types": "wrangler types",
     "deploy": "wrangler deploy"
   },

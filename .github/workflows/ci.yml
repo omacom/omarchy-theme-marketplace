@@ -46,11 +46,15 @@ jobs:
 
   worker:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
-          node-version-file: .node-version
+          node-version-file: worker/.node-version
           cache: npm
+          cache-dependency-path: worker/package-lock.json
       - run: npm ci
       - run: npm run check

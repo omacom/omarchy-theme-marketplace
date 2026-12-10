@@ -39,6 +39,7 @@ plan.md
 
 # Cloudflare Worker wrapper
 /.dev.vars*
-/node_modules/
-/.wrangler/
-/worker-configuration.d.ts
+/worker/.dev.vars*
+/worker/node_modules/
+/worker/.wrangler/
+/worker/worker-configuration.d.ts

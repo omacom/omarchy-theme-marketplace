@@ -172,14 +172,7 @@ test("deploying a new image destroys the stale container and starts the new imag
 });
 
 test("Docker build context excludes Worker wrapper files and local dev secrets", () => {
-  for (const entry of [
-    "/.dev.vars*",
-    "/worker",
-    "/wrangler.jsonc",
-    "/package.json",
-    "/package-lock.json",
-    "/.wrangler",
-  ]) {
+  for (const entry of ["/.dev.vars*", "/worker"]) {
     assert.ok(dockerignoreLines.has(entry), `missing exact line ${entry} in .dockerignore`);
   }
 });

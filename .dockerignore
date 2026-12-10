@@ -53,10 +53,3 @@
 # Ignore Cloudflare Worker wrapper files and local dev secrets
 /.dev.vars*
 /worker
-/wrangler.jsonc
-/package.json
-/package-lock.json
-/tsconfig.json
-/.node-version
-/.wrangler
-/worker-configuration.d.ts

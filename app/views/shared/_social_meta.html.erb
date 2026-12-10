@@ -1,15 +1,23 @@
 <%# Canonical, Open Graph and Twitter tags, rendered into content_for :head. The image is the given
-    theme's preview, or the catalog's cover theme (the first featured one) on pages about no theme. %>
-<% preview = local_assigns[:theme] || catalog.cover %>
+    theme's preview, or the site's share card (app/assets/images/og-image.png, 1200x630) on pages
+    about no theme. %>
+<% theme = local_assigns[:theme] %>
 <link rel="canonical" href="<%= url %>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Omarchy Themes">
 <meta property="og:title" content="<%= title %>">
 <meta property="og:description" content="<%= description %>">
 <meta property="og:url" content="<%= url %>">
-<% if preview&.image %>
-  <meta property="og:image" content="<%= preview.image %>">
-  <meta property="og:image:width" content="<%= preview.preview["width"] %>">
-  <meta property="og:image:height" content="<%= preview.preview["height"] %>">
+<% if theme&.image %>
+  <meta property="og:image" content="<%= theme.image %>">
+  <meta property="og:image:width" content="<%= theme.preview["width"] %>">
+  <meta property="og:image:height" content="<%= theme.preview["height"] %>">
+  <meta property="og:image:alt" content="<%= theme.name %> on an Omarchy desktop">
+<% else %>
+  <meta property="og:image" content="<%= image_url("og-image.png") %>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Omarchy Theme Marketplace: community themes for Omarchy">
 <% end %>
 <meta name="twitter:card" content="summary_large_image">

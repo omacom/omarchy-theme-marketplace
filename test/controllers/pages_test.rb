@@ -67,7 +67,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[style*='--p-accent: #']"
     assert_select "body[style*='--primary: light-dark(']"
     assert_select "[data-controller=copy]", minimum: 2
-    assert_select "meta[property='og:image']"
+    assert_select "meta[property='og:image'][content^='https://']" # the theme's own preview on the CDN
     assert_select "a[href=?]", artist_path("HalmyLyseas")
   end
 
@@ -164,7 +164,9 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "link[rel=canonical][href=?]", root_url
     assert_select "meta[property='og:url'][content=?]", root_url
-    assert_select "meta[property='og:image'][content^='https://']"
+    assert_select "meta[property='og:image'][content^='http'][content*='/assets/og-image-'][content$='.png']"
+    assert_select "meta[property='og:image:width'][content='1200']"
+    assert_select "meta[property='og:image:height'][content='630']"
     assert_select "meta[name='twitter:card'][content=summary_large_image]"
   end
 

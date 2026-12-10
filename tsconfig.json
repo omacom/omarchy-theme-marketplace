@@ -12,5 +12,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["./worker-configuration.d.ts"]
   },
-  "include": ["worker/index.ts", "worker/forward.mjs"]
+  "include": ["worker/index.ts", "worker/runtime.mjs"]
 }

@@ -25,13 +25,12 @@ class Theme
     "BACKGROUND_HEAVY" => "Some wallpapers are heavy",
     "BACKGROUND_VIDEO" => "Includes video wallpapers",
     "BACKGROUND_FILENAME" => "Wallpaper filenames contain spaces or unusual characters",
+    "BACKGROUND_COMPANION_ORPHAN" => "Some intro or loop videos have no matching wallpaper",
     "PREVIEW_ASPECT" => "Preview is not 16:9",
     "NO_README" => "No README",
     "NO_LICENSE_FILE" => "No LICENSE file",
     "VSCODE_JSON_INVALID" => "vscode.json is invalid",
-    "ICONS_THEME_UNKNOWN" => "Unknown icon theme",
-    "KEYBOARD_RGB_INVALID" => "keyboard.rgb is invalid",
-    "UNLOCK_PAIR" => "Unlock screen images are incomplete"
+    "KEYBOARD_RGB_INVALID" => "keyboard.rgb is invalid"
   }.freeze
 
   ATTRS = %i[slug name repo artist description license mode hue colors generation ignored_on_install

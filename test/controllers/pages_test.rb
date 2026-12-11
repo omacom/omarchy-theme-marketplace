@@ -57,8 +57,9 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "dl dd a[href=?]", artist_path("HalmyLyseas"), text: "HalmyLyseas"
     assert_select "dl dd a.font-mono[href*='/commit/']"
     assert_select "dl dd time"
-    assert_select "code", "omarchy theme install nujabes"
-    assert_select "code", text: /https:/, count: 0
+    # TEMPORARY: the URL install until the slug-aware omarchy-theme-install ships (Theme#install_command).
+    assert_select "code", "omarchy theme install https://github.com/HalmyLyseas/omarchy-nujabes-theme"
+    assert_select "[data-copy-text-value=?]", "omarchy theme install https://github.com/HalmyLyseas/omarchy-nujabes-theme"
     assert_select "[data-preview=terminal]"
     assert_select "[data-preview=editor]"
     assert_select "[data-preview=btop]"

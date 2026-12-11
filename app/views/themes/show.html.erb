@@ -52,9 +52,9 @@
           <p class="mt-0.5 text-xs text-muted-foreground sm:whitespace-nowrap">Run in a terminal</p>
         </div>
         <div class="flex min-w-0 flex-1 items-stretch gap-1.5">
-          <code class="min-w-0 flex-1 overflow-x-auto border border-input bg-input/30 px-2.5 py-2 text-xs whitespace-nowrap"><%= @theme.install %></code>
+          <code class="min-w-0 flex-1 overflow-x-auto border border-input bg-input/30 px-2.5 py-2 text-xs whitespace-nowrap"><%= @theme.install_command %></code>
           <%= ui_button variant: :outline, "aria-label": "Copy install command", class: "h-auto shrink-0 gap-1.5 data-[copied=true]:border-primary data-[copied=true]:text-primary data-[copied=true]:hover:text-primary",
-                data: { controller: "copy", action: "copy#copy", copy_text_value: @theme.install } do %>
+                data: { controller: "copy", action: "copy#copy", copy_text_value: @theme.install_command } do %>
             <%= icon :copy, class: "size-4", data: { copy_target: "idle" } %>
             <span data-copy-target="idle">Copy</span>
             <%= icon :check, class: "size-4", hidden: true, data: { copy_target: "done" } %>

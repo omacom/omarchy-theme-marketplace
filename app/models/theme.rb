@@ -133,6 +133,14 @@ class Theme
 
   def oklab = @oklab
 
+  # TEMPORARY: the command the theme page shows. Released Omarchy installs a theme only from its git
+  # URL; `install` (the catalog's `omarchy theme install <slug>`) needs the marketplace-aware
+  # omarchy-theme-install that hasn't shipped yet. Once it has, show `install` again and drop this,
+  # and restore the guide's "Install, update, and remove" section (guide/pages/index.md) from
+  # before this change: the `<name>` command, the `omarchy theme browse` line, the sentence on
+  # installing the validated commit, and updates moving to the newest validated commit.
+  def install_command = "omarchy theme install #{repo}"
+
   def commit_url = "#{repo}/commit/#{commit}"
   def issues_url = "#{repo}/issues"
 end

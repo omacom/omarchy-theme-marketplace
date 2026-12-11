@@ -40,18 +40,16 @@ A listed theme is checked again every six hours. If its repository goes missing,
 
 ## Install, update, and remove
 
-Every theme page has an install command:
+Every theme page has an install command with the theme's repository address:
 
 ```sh
-omarchy theme install <name>
+omarchy theme install https://github.com/<artist>/<repository>
 ```
 
-Or browse every listed theme from Omarchy: `omarchy theme browse`, or **Super + Space → Install → Style → Theme**.
-
-Installing by name checks out the commit the marketplace validated, and only the files Omarchy reads from a theme.
+Or open **Super + Space → Install → Style → Theme** and paste the address.
 
 - **Switch** — Super + Ctrl + T (or **Appearance → Theme**) opens the theme switcher.
-- **Update** — `omarchy theme update` moves each installed theme to its newest validated commit, or **Update → Extra Themes** in the menu.
+- **Update** — `omarchy theme update` pulls the latest commit of each installed theme, or **Update → Extra Themes** in the menu.
 - **Remove** — `omarchy theme remove <name>`, or **Remove → Theme** in the menu. Switch to another theme first if the one you're removing is active.
 
 Themes installed from a repository can only contribute colours, wallpapers (with their intros and loops) and previews — never code.

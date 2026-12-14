@@ -12,7 +12,8 @@ class Theme
 
   # Notes shown on the theme page. Only what changes the experience for someone installing the
   # theme; what a marketplace install does or does not check out is artist information and stays
-  # in the registry's validation report.
+  # in the registry's validation report. BACKGROUND_HEAVY (one wallpaper over 8 MB) is left out for
+  # that reason: BACKGROUNDS_LARGE (the folder over 25 MB) is what makes an install slow.
   WARNING_LABELS = {
     "MODE_UNDECLARED" => "Light/dark mode is not declared in colors.toml",
     "MODE_CONFLICT" => "Conflicting light/dark mode declarations",
@@ -22,7 +23,6 @@ class Theme
     "PALETTE_BAD_VALUE" => "Some optional palette values are not valid colors",
     "BACKGROUNDS_NONE" => "No wallpapers included",
     "BACKGROUNDS_LARGE" => "Wallpapers are large (slow install)",
-    "BACKGROUND_HEAVY" => "Some wallpapers are heavy",
     "BACKGROUND_VIDEO" => "Includes video wallpapers",
     "BACKGROUND_FILENAME" => "Wallpaper filenames contain spaces or unusual characters",
     "BACKGROUND_COMPANION_ORPHAN" => "Some intro or loop videos have no matching wallpaper",

@@ -103,7 +103,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     get theme_path("nujabes")
     assert_select "h2", "Similar themes"
     assert_select "a[href*='color=%23b26ac6']", text: /Find themes with this accent/
-    assert_select "[data-controller=theme-list] [data-slot=card][data-theme-slug]", minimum: 6
+    assert_select "[data-controller=carousel] ul[data-carousel-target=track] li [data-slot=card][data-theme-slug]", count: 9
+    assert_select "[data-controller=carousel] button[data-carousel-target=next]"
   end
 
   test "theme page has the install box, the bottom install bar, and previous/next waiting for a list" do

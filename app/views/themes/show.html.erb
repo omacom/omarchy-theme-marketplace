@@ -178,22 +178,36 @@
   </div>
 </section>
 
-<section class="border-b border-border">
+<%# A carousel: one sideways row that snaps card by card, three in view from lg, two from sm, and
+    one with the next peeking in on phones. carousel_controller.js moves it a view at a time from
+    the two buttons and disables the one that has nowhere to go; swiping and Tab work without it. %>
+<section class="border-b border-border" data-controller="carousel">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h2 class="font-heading text-lg font-semibold tracking-tight">Similar themes</h2>
         <p class="mt-1 text-[13px] text-muted-foreground">The closest palettes in the marketplace.</p>
       </div>
-      <% if @theme.accent %>
-        <%= link_to root_path(color: @theme.accent, anchor: "themes"), class: "inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" do %>
-          <span class="size-2.5 rounded-full" style="background-color: <%= @theme.accent %>"></span>Find themes with this accent
+      <div class="flex items-center gap-3">
+        <% if @theme.accent %>
+          <%= link_to root_path(color: @theme.accent, anchor: "themes"), class: "inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" do %>
+            <span class="size-2.5 rounded-full" style="background-color: <%= @theme.accent %>"></span>Find themes with this accent
+          <% end %>
         <% end %>
+        <div class="flex items-center gap-1" hidden data-carousel-target="controls">
+          <%= ui_button variant: :outline, size: :icon, "aria-label": "Previous similar themes", data: { carousel_target: "prev", action: "carousel#prev" } do %><%= icon :arrow_left_s %><% end %>
+          <%= ui_button variant: :outline, size: :icon, "aria-label": "More similar themes", data: { carousel_target: "next", action: "carousel#next" } do %><%= icon :arrow_right_s %><% end %>
+        </div>
+      </div>
+    </div>
+    <%# -mx-px p-px: room for the cards' 1px ring, which the scroller would otherwise clip.
+        relative: the cards' absolutely positioned sr-only labels must not escape the scroller and widen the page. %>
+    <ul class="scrollbar-hidden relative -mx-px mt-6 flex snap-x snap-mandatory scroll-px-px gap-5 overflow-x-auto overscroll-x-contain p-px" aria-label="Similar themes"
+        data-carousel-target="track" data-controller="theme-list" data-action="click->theme-list#remember scroll->carousel#sync">
+      <% @similar.each do |theme| %>
+        <li class="w-[85%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"><%= render "themes/card", theme: theme %></li>
       <% end %>
-    </div>
-    <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
-      <% @similar.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
-    </div>
+    </ul>
   </div>
 </section>
 

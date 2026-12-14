@@ -1,10 +1,8 @@
-<% content_for :title, "#{@theme.name} — Omarchy Themes" %>
+<% content_for :title, titled("#{@theme.name} by #{@theme.artist_login}") %>
 <% content_for :description, (@theme.description.presence || "#{@theme.name}, a #{@theme.mode} community theme for Omarchy by #{@theme.artist_login}.") %>
 <% content_for :body_style, theme_primary_style(@theme) %>
 <% content_for :head do %>
-  <%= render "shared/social_meta", title: "#{@theme.name} — Omarchy theme",
-        description: @theme.description.presence || "A #{@theme.mode} community theme for Omarchy by #{@theme.artist_login}.",
-        url: theme_url(@theme), theme: @theme %>
+  <%= render "shared/social_meta", url: theme_url(@theme), theme: @theme %>
 <% end %>
 
 <%# label, text, optional href/title for a link, optional time for a <time> %>

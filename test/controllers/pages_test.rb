@@ -268,6 +268,23 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "meta[name=description][content*=?]", "submit it to the marketplace"
   end
 
+  test "titles name the page, then the marketplace, and match the social tags" do
+    theme = Catalog.new(Catalog.snapshot).themes.first
+    { root_path => "The Omarchy Theme Marketplace",
+      theme_path(theme) => "#{theme.name} by #{theme.artist_login} - Omarchy Theme Marketplace",
+      guide_path => "Create & submit a theme - Omarchy Theme Marketplace",
+      artists_path => "Artists - Omarchy Theme Marketplace",
+      artist_path("HalmyLyseas") => "Themes by HalmyLyseas - Omarchy Theme Marketplace" }.each do |path, title|
+      get path
+      assert_select "title", title
+      assert_select "meta[property='og:title'][content=?]", title
+      assert_select "meta[property='og:site_name'][content=?]", "Omarchy Theme Marketplace"
+      assert_select "meta[name='twitter:site'][content=?]", "@omarchy"
+      description = css_select("meta[name=description]").first["content"]
+      assert_select "meta[property='og:description'][content=?]", description
+    end
+  end
+
   test "artist pages redirect to the catalog's spelling of the login" do
     get artist_path("halmylyseas")
     assert_response :moved_permanently

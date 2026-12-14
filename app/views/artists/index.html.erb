@@ -1,8 +1,7 @@
-<% content_for :title, "Artists — Omarchy Themes" %>
+<% content_for :title, titled("Artists") %>
 <% content_for :description, "Everyone with a theme in the Omarchy marketplace, ranked by themes published." %>
 <% content_for :head do %>
-  <%= render "shared/social_meta", title: "Artists — Omarchy Themes",
-        description: "Everyone with a theme in the Omarchy marketplace, ranked by themes published.", url: artists_url %>
+  <%= render "shared/social_meta", url: artists_url %>
 <% end %>
 <%# list-filter: typing narrows the list in place (list_filter_controller.js); every artist is on
     the page, so there is nothing to fetch. %>

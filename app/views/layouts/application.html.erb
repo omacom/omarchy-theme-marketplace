@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="text-scale" content="scale">
-    <title><%= content_for?(:title) ? yield(:title) : "Omarchy Themes — the Omarchy theme marketplace" %></title>
-    <meta name="description" content="<%= content_for?(:description) ? yield(:description) : "Browse, preview, and install color themes for Omarchy. A community marketplace built on top of the Omarchy Linux desktop." %>">
+    <title><%= page_title %></title>
+    <meta name="description" content="<%= page_description %>">
     <%# Turbo runs page changes as view transitions; see the ::view-transition rules in application.css. %>
     <meta name="view-transition" content="same-origin">
     <%= yield :head %>

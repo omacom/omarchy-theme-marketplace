@@ -16,10 +16,10 @@ class Theme
   WARNING_LABELS = {
     "MODE_UNDECLARED" => "Light/dark mode is not declared in colors.toml",
     "MODE_CONFLICT" => "Conflicting light/dark mode declarations",
-    "MODE_LUMINANCE" => "Declared mode does not match the background colour",
+    "MODE_LUMINANCE" => "Declared mode does not match the background color",
     "PALETTE_LEGACY" => "Palette derived from a legacy alacritty.toml",
-    "PALETTE_PARTIAL" => "Palette is missing optional colours",
-    "PALETTE_BAD_VALUE" => "Some optional palette values are not valid colours",
+    "PALETTE_PARTIAL" => "Palette is missing optional colors",
+    "PALETTE_BAD_VALUE" => "Some optional palette values are not valid colors",
     "BACKGROUNDS_NONE" => "No wallpapers included",
     "BACKGROUNDS_LARGE" => "Wallpapers are large (slow install)",
     "BACKGROUND_HEAVY" => "Some wallpapers are heavy",
@@ -93,7 +93,7 @@ class Theme
     %w[bright_red bright_yellow bright_green bright_cyan bright_blue bright_magenta]
   ].freeze
 
-  # Palette as displayed: accent/background/foreground, the six base colours, their bright
+  # Palette as displayed: accent/background/foreground, the six base colors, their bright
   # variants. Surfaces and extras (orange, brown, selection, muted…) are left out.
   def palette_rows
     PALETTE_ROWS.map { |row| row.filter_map { |k| colors[k] && [ k, colors[k] ] } }.reject(&:empty?)
@@ -101,13 +101,19 @@ class Theme
 
   def palette = palette_rows.flatten(1)
 
-  # The colours that make a theme look the way it does, for colour search: accent and background
-  # count fully, the terminal colours and foreground a little less.
+  # The nine colors every theme has, as hex, for the thin palette bar on a card. Anything that
+  # is not a hex color is left out (the values come from an external catalog).
+  STRIP_COLORS = %w[background foreground accent red yellow green cyan blue magenta].freeze
+
+  def palette_strip = STRIP_COLORS.filter_map { |k| Color.normalize(colors[k]) }
+
+  # The colors that make a theme look the way it does, for color search: accent and background
+  # count fully, the terminal colors and foreground a little less.
   MAIN_COLORS = %w[accent background].freeze
   SUPPORTING_COLORS = %w[foreground red yellow green cyan blue magenta].freeze
   SUPPORTING_PENALTY = 0.04
 
-  # How far this theme's closest colour is from `target` (an OKLab triple).
+  # How far this theme's closest color is from `target` (an OKLab triple).
   def color_distance(target)
     main = MAIN_COLORS.filter_map { |k| @oklab[k] && Color.distance(@oklab[k], target) }
     supporting = SUPPORTING_COLORS.filter_map { |k| @oklab[k] && Color.distance(@oklab[k], target) + SUPPORTING_PENALTY }

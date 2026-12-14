@@ -1,0 +1,10 @@
+<%# locals: query. What "Load more" fetches: the next page's cards and the footer that replaces
+    the current one. Not a page; gallery_controller.js takes the two parts apart. %>
+<div data-cards>
+  <% query.page_results.each do |theme| %>
+    <%= render "themes/card", theme: theme %>
+  <% end %>
+</div>
+<div data-footer>
+  <%= render "home/more", query: query %>
+</div>

@@ -2,7 +2,7 @@ How to build an Omarchy theme, list it on the marketplace, and use it once it's 
 
 ## Make a theme
 
-A theme is a public GitHub repository with a `colors.toml` palette, a `backgrounds/` folder of wallpapers, and a `preview.png` screenshot at the root. Omarchy generates every application's colours from the palette when the theme is applied.
+A theme is a public GitHub repository with a `colors.toml` palette, a `backgrounds/` folder of wallpapers, and a `preview.png` screenshot at the root. Omarchy generates every application's colors from the palette when the theme is applied.
 
 The [Omarchy manual](https://omarchy.org/manual/making-your-own-theme/) has the full guide to building one. Before you submit it:
 
@@ -16,7 +16,7 @@ Wallpapers go directly in `backgrounds/`. They can be stills (`jpg`, `png`, `web
 - an **intro** in `backgrounds/intros/`, played once when the theme or that background is chosen and at login — `backgrounds/intros/road.mp4` for `backgrounds/road.webp`. Aim for five to seven seconds, ending on the still.
 - a **loop** in `backgrounds/loops/`, played in the still's place while on AC power — `backgrounds/loops/road.mp4`. Its first and last frames should be the still, and it should run twenty seconds or less.
 
-The boot splash with its drive-unlock prompt and the login screen take the theme's `background`, `foreground`, `accent` and `red` colours. To give them their own, set `splash_background`, `splash_foreground`, `splash_accent` or `splash_error` in `colors.toml`. Themes no longer ship unlock images, and icons are chosen separately under **Appearance → Icons**, so `unlock.png`, `preview-unlock.png` and `icons.theme` aren't used.
+The boot splash with its drive-unlock prompt and the login screen take the theme's `background`, `foreground`, `accent` and `red` colors. To give them their own, set `splash_background`, `splash_foreground`, `splash_accent` or `splash_error` in `colors.toml`. Themes no longer ship unlock images, and icons are chosen separately under **Appearance → Icons**, so `unlock.png`, `preview-unlock.png` and `icons.theme` aren't used.
 
 Omarchy drops anything that could run code when a theme is installed from a repo: `.lua` files, terminal configs (`alacritty.toml`, `foot.ini`, `ghostty.conf`, `kitty.conf`), `vscode.json`, and symlinks. Don't build the theme around those — they're regenerated from `colors.toml`.
 
@@ -52,4 +52,4 @@ Or open **Super + Space → Install → Style → Theme** and paste the address.
 - **Update** — `omarchy theme update` pulls the latest commit of each installed theme, or **Update → Extra Themes** in the menu.
 - **Remove** — `omarchy theme remove <name>`, or **Remove → Theme** in the menu. Switch to another theme first if the one you're removing is active.
 
-Themes installed from a repository can only contribute colours, wallpapers (with their intros and loops) and previews — never code.
+Themes installed from a repository can only contribute colors, wallpapers (with their intros and loops) and previews — never code.

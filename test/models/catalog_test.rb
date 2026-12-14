@@ -54,13 +54,14 @@ class CatalogTest < ActiveSupport::TestCase
     theme = @catalog.find("nujabes")
     similar = @catalog.similar_to(theme)
     assert_equal 3, similar.size
+    assert_equal 6, @catalog.similar_to(theme, limit: 6).size
     refute_includes similar, theme
     farthest = similar.map { |t| theme.palette_distance(t) }.max
     others = @catalog.themes - similar - [ theme ]
     assert others.all? { |t| theme.palette_distance(t) >= farthest }
   end
 
-  test "OKLab distance is zero for the same colour and grows with difference" do
+  test "OKLab distance is zero for the same color and grows with difference" do
     assert_in_delta 0, Color.distance(Color.oklab("#7aa2f7"), Color.oklab("#7aa2f7")), 1e-9
     assert_operator Color.distance(Color.oklab("#000000"), Color.oklab("#ffffff")), :>, 0.9
     assert_operator Color.distance(Color.oklab("#7aa2f7"), Color.oklab("#7da6ff")), :<, 0.03

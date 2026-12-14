@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // (omacom/omarchy-plugin-marketplace, site/assets/js/app.js `setupHeroGrid`, MIT, © 2026 HANCORE).
 // Accent squares cluster towards the hero's sides and bottom corners, leaving the centre clear
 // for the wordmark and search; some twinkle, random ones spark, and the pointer lights up those
-// near it. Colours come from --primary (squares) and --foreground (sparks), so it follows the
+// near it. Colors come from --primary (squares) and --foreground (sparks), so it follows the
 // light/dark toggle. Still under prefers-reduced-motion; paused while off screen or hidden.
 const PITCH = 18
 const SQUARE = 10

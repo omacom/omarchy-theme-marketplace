@@ -1,5 +1,5 @@
-# Perceptual colour maths for palette search, in OKLab (Björn Ottosson): the straight-line distance
-# between two colours tracks how different they look. About 0.02 is the smallest visible step.
+# Perceptual color maths for palette search, in OKLab (Björn Ottosson): the straight-line distance
+# between two colors tracks how different they look. About 0.02 is the smallest visible step.
 module Color
   HEX = /\A#?(\h{6})\z/
 

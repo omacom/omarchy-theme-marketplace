@@ -5,6 +5,6 @@ class SeoController < ApplicationController
   end
 
   def robots
-    render plain: "User-agent: *\nAllow: /\n\nSitemap: #{sitemap_url}\n"
+    render plain: "User-agent: *\nAllow: /\nDisallow: #{random_theme_path}\n\nSitemap: #{sitemap_url}\n"
   end
 end

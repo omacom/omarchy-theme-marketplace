@@ -1,23 +1,40 @@
-<%= ui_card class: "pt-0" do %>
+<%# locals: theme, and optionally sizes (the image's `sizes`, when the card is not in the gallery grid) %>
+<%# The gallery grid is 1 / 2 / 3 columns (sm, lg) inside max-w-6xl with px-4 / px-6 and gap-5. %>
+<% sizes = local_assigns[:sizes] || "(min-width: 1152px) 355px, (min-width: 1024px) calc((100vw - 88px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)" %>
+<%# data-theme-*: what theme_list_controller.js reads to remember the list a theme was opened from. %>
+<%= ui_card class: "h-full pt-0", data: { theme_slug: theme.slug, theme_name: theme.name } do %>
   <a href="<%= theme_path(theme) %>" class="group relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-turbo-frame="_top">
     <% if theme.new? %>
       <%= ui_badge "New", class: "absolute top-2 left-2 z-10" %>
     <% end %>
-    <%# Cards sit in a 1 / 2 / 3 column grid (sm, lg) inside max-w-6xl with px-4 / px-6 and gap-5. %>
-    <%= image_tag theme.image, srcset: { theme.thumb => "480w", theme.image => "1200w" },
-          sizes: "(min-width: 1152px) 355px, (min-width: 1024px) calc((100vw - 88px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)",
-          alt: "#{theme.name} theme preview", loading: "lazy", width: 1200, height: 675,
-          style: "background-color: #{theme.placeholder}",
-          class: "aspect-video w-full border-b border-border object-cover transition-transform duration-300 ease-out group-hover:scale-105" %>
+    <span class="block overflow-hidden">
+      <%= image_tag theme.image, srcset: { theme.thumb => "480w", theme.image => "1200w" }, sizes: sizes,
+            alt: "#{theme.name} theme preview", loading: "lazy", width: 1200, height: 675,
+            style: "background-color: #{theme.placeholder}",
+            class: "aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105" %>
+    </span>
+    <%# The theme's own colors, the one thing the screenshot can't be searched by eye for. %>
+    <span class="flex h-1.5" aria-hidden="true">
+      <% theme.palette_strip.each do |hex| %><span class="flex-1" style="background-color: <%= hex %>"></span><% end %>
+    </span>
   </a>
   <%= ui_card_content class: "flex items-center justify-between gap-3" do %>
     <div class="min-w-0">
       <a href="<%= theme_path(theme) %>" class="block truncate text-sm font-medium transition-colors hover:text-primary" data-turbo-frame="_top"><%= theme.name %></a>
       <p class="truncate text-[13px] text-muted-foreground">by <%= theme.artist_login %></p>
     </div>
-    <span class="inline-flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs tabular-nums text-muted-foreground"
-          title="GitHub stars" aria-label="<%= pluralize(theme.stars, "GitHub star") %>">
-      <%= icon :star, class: "size-4" %><%= number_to_human(theme.stars, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
-    </span>
+    <div class="flex h-7 shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground">
+      <% if theme.light? || theme.dark? %>
+        <span title="<%= theme.mode.capitalize %> theme">
+          <%= icon (theme.light? ? :sun : :moon), class: "size-3.5" %><span class="sr-only"><%= theme.mode.capitalize %> theme</span>
+        </span>
+      <% end %>
+      <%# No count for a theme nobody has starred yet: a row of zeros says nothing about the themes. %>
+      <% if theme.stars.positive? %>
+        <span class="inline-flex items-center gap-1" title="GitHub stars" aria-label="<%= pluralize(theme.stars, "GitHub star") %>">
+          <%= icon :star, class: "size-4" %><%= number_to_human(theme.stars, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
+        </span>
+      <% end %>
+    </div>
   <% end %>
 <% end %>

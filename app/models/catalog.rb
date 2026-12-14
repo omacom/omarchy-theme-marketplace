@@ -127,14 +127,14 @@ class Catalog
     @artist_stats = rank_artists.freeze
     @dark = @themes.select(&:dark?).freeze
     @light = @themes.select(&:light?).freeze
+    @featured = @themes.select(&:featured?).freeze
   end
 
-  attr_reader :themes, :artists, :artist_stats, :dark, :light
+  attr_reader :themes, :artists, :artist_stats, :dark, :light, :featured
 
   def size = @themes.size
   def find(slug) = @by_slug[slug]
   def find!(slug) = find(slug) || raise(NotFound, "No theme #{slug.inspect}")
-  def any_featured? = @themes.any?(&:featured?)
   def by_artist(login) = @by_artist.fetch(login.to_s.downcase, [])
   def new_themes = @themes.select(&:new?)
 

@@ -4,6 +4,7 @@
         description: "Browse, preview, and install color themes for Omarchy. A community marketplace built on top of the Omarchy Linux desktop.",
         url: root_url %>
 <% end %>
-<%= render "home/hero", query: @query %>
+<%= render "home/hero" %>
+<%= render "home/featured" %>
 <%= render "home/gallery", query: @query %>
 <%= render "home/stats", stats: @stats, top_artists: @top_artists %>

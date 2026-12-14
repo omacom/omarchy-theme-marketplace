@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Pixel-drawn OMARCHY wordmark for the home hero, ported from the Omarchy plugin marketplace
 // (omacom/omarchy-plugin-marketplace, site/assets/js/app.js `setupHeroWordmark`, MIT, © 2026 HANCORE).
 // It etches itself in with one of eight effects on load and on every click (`?etch=<name>` picks one),
-// then a dissolve sweeps across it now and then and follows the mouse. Colours are bands mixed from
+// then a dissolve sweeps across it now and then and follows the mouse. Colors are bands mixed from
 // --primary and --background, redone when the light/dark toggle flips. Under prefers-reduced-motion
 // it draws the settled wordmark once. Changes from upstream: tokens, the `dark` class observer, and
 // teardown on disconnect for Turbo navigation.
@@ -58,7 +58,7 @@ function runVisibleAnimation(element, draw, framesPerSecond = 60) {
 }
 
 let probe
-// Any CSS colour (oklch, color-mix, hex…) to [r, g, b], or null if the browser cannot paint it.
+// Any CSS color (oklch, color-mix, hex…) to [r, g, b], or null if the browser cannot paint it.
 function resolveRgb(value) {
   if (!value?.trim()) return null
   probe ||= document.createElement("canvas").getContext("2d", { willReadFrequently: true })

@@ -6,11 +6,13 @@
     <meta name="text-scale" content="scale">
     <title><%= content_for?(:title) ? yield(:title) : "Omarchy Themes — the Omarchy theme marketplace" %></title>
     <meta name="description" content="<%= content_for?(:description) ? yield(:description) : "Browse, preview, and install color themes for Omarchy. A community marketplace built on top of the Omarchy Linux desktop." %>">
+    <%# Turbo runs page changes as view transitions; see the ::view-transition rules in application.css. %>
+    <meta name="view-transition" content="same-origin">
     <%= yield :head %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <link rel="icon" href="/brand/omarchy-logo.svg" type="image/svg+xml">
-    <%# Apply the saved colour mode before first paint (mode-watcher equivalent). Default: dark. %>
+    <%# Apply the saved color mode before first paint (mode-watcher equivalent). Default: dark. %>
     <script>
       (function () {
         try {

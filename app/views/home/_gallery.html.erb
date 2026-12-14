@@ -1,94 +1,58 @@
-<% filters = [ [ "featured", "Featured" ], [ "all", "All" ], [ "dark", "Dark" ], [ "light", "Light" ] ]
-   filters = filters.reject { |k, _| k == "featured" } unless catalog.any_featured? %>
-<section id="themes" class="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 sm:px-6" data-controller="gallery" data-action="turbo:frame-load->gallery#loaded">
+<%# The filter bar sits outside the Turbo Frame so the search box keeps its focus and text while
+    results swap underneath. Its chips, count and sort (home/_facets) do change with every result,
+    so each frame response carries a fresh copy in a <template>, which gallery_controller.js moves
+    into #gallery-facets (a full page renders them in place instead; never both, they are heavy). Sticky from md up; on phones it would cover too much of the screen. %>
+<section id="themes" class="mx-auto max-w-6xl scroll-mt-14 px-4 pt-6 pb-10 sm:px-6" data-controller="gallery theme-list"
+         data-action="turbo:before-fetch-request->gallery#remember turbo:frame-load->gallery#loaded click->theme-list#remember">
   <h2 class="sr-only">Themes</h2>
-  <%# Outside the frame so it survives each swap: the gallery controller copies the new result
-      count here after a filter, search or page change, for screen readers. %>
+  <%# The gallery controller copies the new result count here after each change, for screen readers. %>
   <p class="sr-only" role="status" aria-live="polite" data-gallery-target="status"></p>
-  <% summary = pluralize(query.total, "theme", plural: "themes").sub(/\A\d+/) { |n| number_with_delimiter(n) }
-     summary += " for “#{query.query}”" if query.query.present? %>
-  <%= turbo_frame_tag "gallery" do %>
-    <%# Turbo swaps only the frame's children, so the current state lives on an element inside it. %>
-    <div id="gallery-state" hidden data-filter="<%= query.params_for[:filter] %>" data-sort="<%= query.params_for[:sort] %>" data-color="<%= query.color %>" data-summary="<%= summary %>"></div>
-    <div class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter themes">
-          <% filters.each do |key, label| %>
-            <%= ui_button label, href: root_path(query.params_for(filter: key).merge(anchor: "themes")), size: :sm,
-                  variant: (query.filter == key ? :default : :outline), "aria-current": ("true" if query.filter == key),
-                  data: { turbo_action: "advance" } %>
-          <% end %>
-        </div>
 
-        <div class="flex items-center gap-3">
-          <span class="text-xs text-muted-foreground tabular-nums"><%= summary %></span>
-          <% if query.color %>
-            <span class="text-xs text-muted-foreground">Closest colour first</span>
-          <% else %>
-          <label class="sr-only" for="gallery-sort">Sort by</label>
-          <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: { turbo_frame: "gallery", turbo_action: "advance" } do |f| %>
-            <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v %><% end %>
-            <%= f.select :sort, options_for_select(ThemeQuery::SORTS.to_a.map { |k, v| [ v, k ] }, query.sort), {},
-                  id: "gallery-sort", onchange: "this.form.requestSubmit()",
-                  class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
-          <% end %>
-          <% end %>
-        </div>
-      </div>
-
-      <%# One scrolling row below md (like the palette and preview), wrapping from md up. %>
-      <div class="scrollbar-hidden scroll-hint relative overflow-x-auto md:overflow-visible" data-controller="scroll-hint" role="group" aria-label="Filter by colour">
-        <div class="flex w-max items-center gap-2 md:w-auto md:flex-wrap">
-        <% ThemeQuery::HUES.each do |hue| %>
-          <%= ui_button href: root_path(query.params_for(filter: hue).merge(anchor: "themes")), size: :sm, class: "gap-1.5",
-                variant: (query.filter == hue ? :default : :outline), "aria-current": ("true" if query.filter == hue),
-                data: { turbo_action: "advance" } do %>
-            <span class="size-2.5 rounded-full" style="background-color: <%= ThemeQuery::HUE_SWATCHES[hue] %>"></span>
-            <%= Theme::HUE_LABELS[hue] %>
-          <% end %>
-        <% end %>
-        <%# Any colour: themes whose accent, background or terminal colours are closest to it. %>
-        <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents",
-              data: { turbo_frame: "gallery", turbo_action: "advance" } do |f| %>
-          <% query.params_for.except(:color).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
-          <label class="<%= button_class(variant: (query.color ? :default : :outline), size: :sm, class: "relative cursor-pointer gap-1.5 focus-within:ring-2 focus-within:ring-ring") %>">
-            <span class="size-2.5 rounded-full"
-                  style="background: <%= query.color || "conic-gradient(#f7768e, #e0af68, #9ece6a, #2ac3de, #7aa2f7, #bb9af7, #f7768e)" %>"></span>
-            <%= query.color || "Other" %>
-            <%= f.color_field :color, value: query.color || "#7aa2f7", id: "gallery-color", "aria-label": "Find themes with a colour",
-                  class: "absolute inset-0 size-full cursor-pointer opacity-0", onchange: "this.form.requestSubmit()" %>
-          </label>
-        <% end %>
-        <% if query.color %>
-          <%= ui_button href: root_path(query.params_for(color: nil).merge(anchor: "themes")), size: :sm, variant: :ghost,
-                "aria-label": "Clear colour", data: { turbo_action: "advance" } do %>
-            <%= icon :close, class: "size-3.5" %>
-          <% end %>
-        <% end %>
-        </div>
-      </div>
+  <div class="z-40 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-lg sm:-mx-6 sm:px-6 md:sticky md:top-14">
+    <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full md:w-72",
+          data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "keydown@window->search#shortcut" } do |f| %>
+      <%# Filled from #gallery-state by the search controller before each submit, so a search keeps
+          the mode, color and sort the person picked. Featured is left out: a search covers everything. %>
+      <% %i[mode hue sort color].each do |key| %>
+        <%= f.hidden_field key, value: query.params_for[key], id: nil, disabled: query.params_for[key].blank?, data: { search_target: "state" } %>
+      <% end %>
+      <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
+      <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes…", "aria-label": "Search themes",
+            "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer h-10 pr-8 pl-9 md:h-8"),
+            data: { search_target: "input", action: "input->search#submit" } %>
+      <kbd class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden pointer-coarse:hidden" aria-hidden="true">/</kbd>
+    <% end %>
+    <div id="gallery-facets" class="contents" data-gallery-target="facets">
+      <%= render "home/facets", query: query unless turbo_frame_request? %>
     </div>
+  </div>
+
+  <%= turbo_frame_tag "gallery", class: "block" do %>
+    <%# Turbo swaps only the frame's children, so the current state lives on an element inside it. %>
+    <div id="gallery-state" hidden data-mode="<%= query.mode %>" data-hue="<%= query.hue %>" data-sort="<%= query.params_for[:sort] %>"
+         data-color="<%= query.color %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
+    <% if turbo_frame_request? %>
+      <template data-gallery-target="facetsUpdate"><%= render "home/facets", query: query %></template>
+    <% end %>
 
     <% if query.total.positive? %>
-      <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <% query.page_results.each do |theme| %>
+      <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-gallery-target="grid">
+        <% query.shown_results.each do |theme| %>
           <%= render "themes/card", theme: theme %>
         <% end %>
       </div>
-
-      <% if query.paginated? %>
-        <%= render "shared/pagination", query: query %>
-      <% end %>
+      <div data-gallery-target="footer">
+        <%= render "home/more", query: query %>
+      </div>
     <% else %>
-      <%# A full visit rather than a frame swap, so the hero search box (outside the frame) empties too. %>
-      <div class="mt-10 flex flex-col items-start gap-4 border border-dashed border-border px-5 py-8">
+      <div class="mt-6 flex flex-col items-start gap-4 border border-dashed border-border px-5 py-8">
         <div>
           <p class="text-sm font-medium"><%= query.query.present? ? "No themes match “#{query.query}”" : "No themes match these filters" %></p>
           <p class="mt-1 text-[13px] text-muted-foreground">
-            <%= query.query.present? ? "Search looks at theme names, artists, tags and descriptions. Try a shorter word, or a colour above." : "Try another colour or mode." %>
+            <%= query.query.present? ? "Search looks at theme names, artists, tags and descriptions. Try a shorter word, or a color above." : "Try another color or mode." %>
           </p>
         </div>
-        <%= ui_button "Clear search and filters", href: root_path(filter: "all", anchor: "themes"), variant: :outline, data: { turbo_frame: "_top" } %>
+        <%= ui_button "Clear search and filters", href: root_path(anchor: "themes"), variant: :outline, data: { turbo_action: "advance" } %>
       </div>
     <% end %>
   <% end %>

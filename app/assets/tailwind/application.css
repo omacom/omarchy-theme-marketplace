@@ -37,7 +37,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Sideways scrollers (colour filters, palette rows, desktop preview) scroll without a visible bar. */
+/* Sideways scrollers (color filters, palette rows, desktop preview) scroll without a visible bar. */
 @utility scrollbar-hidden {
 	scrollbar-width: none;
 	&::-webkit-scrollbar {
@@ -255,7 +255,25 @@
 	}
 }
 
-/* Turbo's progress bar in the brand colour */
+/* Page changes are view transitions (the view-transition meta tag in the layout). The page itself
+   cross-fades quickly; a theme's screenshot, named theme-preview on its page and on the card that
+   was clicked, travels between the two. No movement for people who ask for less of it. */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 150ms;
+}
+::view-transition-group(theme-preview) {
+	animation-duration: 260ms;
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
+
+/* Turbo's progress bar in the brand color */
 .turbo-progress-bar {
 	background-color: var(--primary);
 }

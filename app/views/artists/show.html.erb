@@ -21,7 +21,7 @@
         <%= icon :github, class: "size-4" %> <%= @login %> on GitHub
       <% end %>
     </div>
-    <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
       <% @themes.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
     </div>
   </div>

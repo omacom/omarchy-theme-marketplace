@@ -1,0 +1,24 @@
+<%# The curators' picks, always above the gallery whatever it is filtered to. One sideways row
+    below md, four across from md up. %>
+<% limit = 8
+   themes = catalog.featured.first(limit) %>
+<% if themes.any? %>
+  <section aria-labelledby="featured-heading" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="featured-heading" class="font-heading text-xs tracking-widest text-muted-foreground uppercase">Featured</h2>
+      <% if catalog.featured.size > limit %>
+        <%= link_to "All #{catalog.featured.size} featured", root_path(featured: 1, anchor: "themes"), class: "text-[13px] text-muted-foreground hover:text-foreground" %>
+      <% end %>
+    </div>
+    <div class="scrollbar-hidden scroll-hint relative mt-4 overflow-x-auto md:overflow-visible" data-controller="scroll-hint">
+      <%# p-px: room for the cards' 1px ring, which the scroller would otherwise clip. %>
+      <ul class="flex w-max gap-4 p-px md:grid md:w-auto md:grid-cols-4" data-controller="theme-list" data-action="click->theme-list#remember">
+        <% themes.each do |theme| %>
+          <li class="w-64 md:w-auto">
+            <%= render "themes/card", theme: theme, sizes: "(min-width: 1152px) 264px, (min-width: 768px) calc((100vw - 96px) / 4), 256px" %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>

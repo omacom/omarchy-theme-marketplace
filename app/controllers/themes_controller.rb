@@ -1,7 +1,14 @@
 class ThemesController < ApplicationController
+  # "Surprise me": a different theme each time, so the answer must never be cached or prefetched.
+  def random
+    theme = catalog.themes.sample or raise NotFound, "The catalog is empty"
+    response.headers["Cache-Control"] = "no-store"
+    redirect_to theme_path(theme), status: :see_other
+  end
+
   def show
     @theme = catalog.find!(params[:slug])
     @more_by_artist = catalog.by_artist(@theme.artist_login).reject { |t| t.slug == @theme.slug }.first(3)
-    @similar = catalog.similar_to(@theme)
+    @similar = catalog.similar_to(@theme, limit: 6)
   end
 end

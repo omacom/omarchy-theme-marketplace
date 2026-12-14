@@ -1,7 +1,7 @@
 # Exposes a theme's palette as CSS custom properties (--p-*) for the desktop preview.
 # Only the nine required keys are guaranteed by the registry; the rest are derived the way
 # `omarchy-theme-color` derives them, so the mock matches what the theme looks like installed.
-# Anything that is not a hex colour is ignored (the values come from an external catalog).
+# Anything that is not a hex color is ignored (the values come from an external catalog).
 module PaletteHelper
   HEX = /\A#(?:\h{3}|\h{4}|\h{6}|\h{8})\z/
 
@@ -50,7 +50,7 @@ module PaletteHelper
   DARK_BG = [ 10, 10, 10 ].freeze
   MIN_CONTRAST = 3.0
 
-  # Overrides the site's green accent with the theme's own on its page. Each colour mode gets
+  # Overrides the site's green accent with the theme's own on its page. Each color mode gets
   # the accent pushed towards black/white until it clears 3:1 against that mode's background,
   # so a dark theme's accent stays readable in light mode and vice versa.
   def theme_primary_style(theme)

@@ -3,7 +3,8 @@
     26px shell bar over the wallpaper, 2px window borders, 10px gaps, no title bars, and four
     tiles — Neovim (aether.nvim + lualine), btop, foot running bash + Starship + eza, and Folio
     (focused). The wallpaper is a gradient of the palette: the catalog publishes no backgrounds.
-    Fixed pixel sizes; below md the frame keeps 780px and scrolls sideways. %>
+    Fixed pixel sizes; below md the frame keeps its 780px layout and is scaled down to the width
+    available (fit_controller.js sets --fit-scale), so the whole desktop shows on a phone. %>
 <% mono = "font-mono text-[11px] leading-[1.5]"
    folder = ->(cls = "") { %(<svg viewBox="0 0 16 16" class="inline-block size-[1em] shrink-0 translate-y-[0.1em] #{cls}" fill="currentColor" aria-hidden="true"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h3.6l1.5 1.5h5.9A1.5 1.5 0 0 1 15 5v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5z"/></svg>).html_safe }
    outline = ->(path, cls = "") { %(<svg viewBox="0 0 16 16" class="inline-block size-[1.1em] shrink-0 #{cls}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">#{path}</svg>).html_safe }
@@ -12,8 +13,8 @@
    image_o = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3.5 3.5"/>'
    chevron = '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
    logo = %(<svg viewBox="0 0 1200 1200" class="size-3 shrink-0" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/></svg>).html_safe %>
-<div class="scrollbar-hidden scroll-hint relative overflow-x-auto" data-controller="scroll-hint">
-  <div class="relative aspect-[16/10] min-w-[780px] overflow-hidden md:min-w-0 border border-border text-(--p-foreground) <%= mono %>"
+<div class="relative overflow-hidden max-md:aspect-[16/10]" data-controller="fit" data-fit-width-value="780">
+  <div class="aspect-[16/10] overflow-hidden max-md:absolute max-md:top-0 max-md:left-0 max-md:w-[780px] max-md:origin-top-left max-md:[scale:var(--fit-scale,1)] md:relative border border-border text-(--p-foreground) <%= mono %>"
        style="<%= palette_style(theme) %>; background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--p-accent) 45%, var(--p-background)), transparent 60%), radial-gradient(90% 80% at 10% 100%, color-mix(in oklab, var(--p-magenta) 30%, var(--p-background)), transparent 65%), linear-gradient(160deg, var(--p-dark-background), var(--p-darker-background))"
        data-preview="desktop">
 
@@ -47,7 +48,7 @@
 
     <div class="grid h-[calc(100%-26px)] grid-cols-2 grid-rows-2 gap-2.5 px-2.5 pb-2.5" data-preview="windows">
 
-      <%# Neovim: aether.nvim colours, lualine (mode and clock in the accent) %>
+      <%# Neovim: aether.nvim colors, lualine (mode and clock in the accent) %>
       <div class="flex flex-col overflow-hidden border-2 border-(--p-inactive-border) bg-(--p-background)" data-preview="editor">
         <% k = "font-bold text-(--p-bright-magenta)"; fn = "font-bold text-(--p-blue)"; str = "text-(--p-green)"; num = "text-(--p-orange)"
            const = "text-(--p-bright-yellow)"; prop = "text-(--p-bright-cyan)"; param = "text-(--p-cyan)"; punct = "text-(--p-punct)"; cm = "italic text-(--p-muted)"
@@ -143,7 +144,7 @@
 
       <%# foot (14px padding) running bash + Starship (config/starship.toml): repo root bold cyan,
           branch italic cyan, status cyan, ❯ bold cyan, blank line between commands. `ls` is
-          `eza -lh --group-directories-first --icons=auto`, coloured as eza's default theme; bright black = muted. %>
+          `eza -lh --group-directories-first --icons=auto`, colored as eza's default theme; bright black = muted. %>
       <div class="overflow-hidden border-2 border-(--p-inactive-border) bg-(--p-background) p-3.5" data-preview="terminal">
         <% prompt = capture do %>
           <b class="text-(--p-cyan)"><%= theme.slug %></b> <i class="text-(--p-cyan)">main</i> <span class="text-(--p-cyan)">!</span> <b class="text-(--p-cyan)">❯</b>

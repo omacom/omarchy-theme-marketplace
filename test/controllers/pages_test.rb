@@ -28,25 +28,52 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   test "home filters, searches and pages via params" do
-    get root_path(filter: "light")
+    get root_path(mode: "light", hue: "blue")
     assert_response :success
-    assert_select "a[aria-current=true]", text: "Light"
-    assert_select "a:not([aria-current])[href*='filter=dark']", text: "Dark"
+    assert_select "#gallery-facets a[aria-current=true]", text: /Light/
+    assert_select "#gallery-facets a[aria-current=true]", text: /Blue/
+    assert_select "#gallery-facets a:not([aria-current])[href*='mode=dark']", text: /Dark/
+    assert_select "#gallery-facets a", text: "Clear all"
 
-    get root_path(filter: "all", q: "nujabes")
+    get root_path(q: "nujabes")
     assert_response :success
-    assert_select "a[href=?]", theme_path("nujabes")
+    assert_select "#gallery a[href=?]", theme_path("nujabes")
+    assert_select "#gallery-facets a[aria-label=?]", "Remove search “nujabes”"
 
-    get root_path(filter: "all", page: 2)
+    get root_path(page: 2)
     assert_response :success
-    assert_select "nav[aria-label=Pagination] a[aria-current=page]", text: "2"
-    assert_select "nav[aria-label=Pagination] a[href*='page=3']"
+    assert_select "#gallery [data-slot=card]", count: 48
+    assert_select "#gallery a[href*='page=3']", text: "Load more"
   end
 
-  test "home answers turbo frame requests with the frame" do
-    get root_path(filter: "dark"), headers: { "Turbo-Frame" => "gallery" }
+  test "home shows the featured themes above the gallery" do
+    get root_path
     assert_response :success
-    assert_select "turbo-frame#gallery"
+    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).featured.size, 8 ].min
+    assert_select "#gallery [data-slot=card]", count: 24
+    assert_select "#gallery-search[name=q]"
+  end
+
+  test "home answers turbo frame requests with the frame and fresh filter chips" do
+    get root_path(mode: "dark"), headers: { "Turbo-Frame" => "gallery" }
+    assert_response :success
+    assert_select "turbo-frame#gallery template[data-gallery-target=facetsUpdate]"
+    assert_select "#gallery-facets a", count: 0
+  end
+
+  test "home answers load more with just the next page" do
+    get root_path(page: 2), headers: { "X-Gallery-Append" => "1" }
+    assert_response :success
+    assert_select "header, footer, turbo-frame", count: 0
+    assert_select "[data-cards] [data-slot=card]", count: 24
+    assert_select "[data-footer] a[href*='page=3']", text: "Load more"
+  end
+
+  test "surprise me redirects to a theme and is never cached" do
+    get random_theme_path
+    assert_response :see_other
+    assert_match %r{/themes/[^/]+\z}, response.location
+    assert_equal "no-store", response.headers["Cache-Control"]
   end
 
   test "theme page shows install command, palette and og tags" do
@@ -76,14 +103,25 @@ class PagesTest < ActionDispatch::IntegrationTest
     get theme_path("nujabes")
     assert_select "h2", "Similar themes"
     assert_select "a[href*='color=%23b26ac6']", text: /Find themes with this accent/
+    assert_select "[data-controller=theme-list] [data-slot=card][data-theme-slug]", minimum: 6
   end
 
-  test "gallery searches by colour" do
+  test "theme page has the install box, the bottom install bar, and previous/next waiting for a list" do
+    get theme_path("nujabes")
+    assert_select "[data-controller=install-bar] [data-install-bar-target=box] code"
+    assert_select "[data-install-bar-target=bar][inert] [data-controller=copy]"
+    assert_select "[data-controller=theme-nav][data-theme-nav-slug-value=nujabes] nav[hidden] a[data-theme-nav-target=next][hidden]"
+    assert_select "figure[data-controller=lightbox] dialog"
+    assert_select "meta[name=view-transition][content=same-origin]"
+    assert_select "figure > a img[style*='view-transition-name: theme-preview']"
+  end
+
+  test "gallery searches by color" do
     get root_path(color: "#b26ac6", filter: "all")
     assert_response :success
     assert_select "#gallery-state[data-color='#b26ac6']"
     assert_select "input[type=color][value='#b26ac6']"
-    assert_select "a[aria-label='Clear colour']"
+    assert_select "a[aria-label='Clear color']"
     assert_select "#gallery-sort", count: 0
   end
 
@@ -157,7 +195,8 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "theme page hero image loads first" do
     get theme_path("nujabes")
     assert_select "figure img[fetchpriority=high]"
-    assert_select "figure img[loading]", count: 0
+    assert_select "figure > a img[loading]", count: 0
+    assert_select "figure dialog img[loading=lazy]" # the full-size copy waits until it is opened
   end
 
   test "home canonical drops gallery params and the page has social tags" do

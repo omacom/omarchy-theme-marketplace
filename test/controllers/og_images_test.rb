@@ -1,0 +1,52 @@
+require "test_helper"
+require "vips"
+
+class OgImagesTest < ActionDispatch::IntegrationTest
+  test "a theme's share card is a JPEG that may be cached publicly" do
+    get theme_og_image_path("nujabes")
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    assert_match "public", response.headers["Cache-Control"]
+    assert response.headers["ETag"].present?
+    assert_equal [ 1200, 630 ], Vips::Image.new_from_buffer(response.body, "").then { [ it.width, it.height ] }
+  end
+
+  test "an unchanged card answers 304 to a conditional request" do
+    get theme_og_image_path("nujabes")
+    get theme_og_image_path("nujabes"), headers: { "If-None-Match" => response.headers["ETag"] }
+
+    assert_response :not_modified
+  end
+
+  test "an artist's share card, by any spelling of the login" do
+    get artist_og_image_path("halmylyseas")
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+  end
+
+  test "crawlers that aren't modern browsers still get the card" do
+    get theme_og_image_path("nujabes"), headers: { "User-Agent" => "facebookexternalhit/1.1" }
+
+    assert_response :success
+  end
+
+  test "unknown themes and artists are a plain 404" do
+    get theme_og_image_path("no-such-theme")
+    assert_response :not_found
+
+    get artist_og_image_path("no-such-artist")
+    assert_response :not_found
+  end
+
+  test "theme and artist pages point og:image at their cards" do
+    get theme_path("nujabes")
+    assert_select "meta[property='og:image'][content*='/themes/nujabes/og.jpg?v=']"
+    assert_select "meta[property='og:image:type'][content='image/jpeg']"
+    assert_select "meta[property='og:image:alt'][content=?]", "Nujabes by HalmyLyseas on an Omarchy desktop"
+
+    get artist_path("HalmyLyseas")
+    assert_select "meta[property='og:image'][content*='/artists/HalmyLyseas/og.jpg?v=']"
+  end
+end

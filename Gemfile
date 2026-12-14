@@ -34,6 +34,10 @@ gem "thruster", require: false
 gem "kramdown"
 gem "kramdown-parser-gfm"
 
+# Renders the Open Graph share cards for theme and artist pages (OgImage). Needs libvips. Required by
+# app/models/og_image.rb rather than at boot, so processes that never draw a card never load libvips.
+gem "ruby-vips", require: false
+
 group :development, :test do
   # Loads .env so CDN_BASE_URL and friends apply to rails server/console/test
   gem "dotenv-rails"

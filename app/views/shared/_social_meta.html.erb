@@ -1,19 +1,20 @@
 <%# Canonical, Open Graph and Twitter tags, rendered into content_for :head. Title and description are
-    the page's own (page_title, page_description). The image is the given
-    theme's preview, or the site's share card (app/assets/images/og-image.png, 1200x630) on pages
-    about no theme. %>
-<% theme = local_assigns[:theme] %>
+    the page's own (page_title, page_description). The image is the given share card (a theme's or
+    an artist's, drawn by OgImagesController), else the site's (app/assets/images/og-image.png).
+    Both are 1200x630. %>
+<% image = local_assigns[:image] %>
 <link rel="canonical" href="<%= url %>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<%= ApplicationHelper::SITE_NAME %>">
 <meta property="og:title" content="<%= page_title %>">
 <meta property="og:description" content="<%= page_description %>">
 <meta property="og:url" content="<%= url %>">
-<% if theme&.image %>
-  <meta property="og:image" content="<%= theme.image %>">
-  <meta property="og:image:width" content="<%= theme.preview["width"] %>">
-  <meta property="og:image:height" content="<%= theme.preview["height"] %>">
-  <meta property="og:image:alt" content="<%= theme.name %> on an Omarchy desktop">
+<% if image %>
+  <meta property="og:image" content="<%= image %>">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<%= local_assigns[:image_alt] %>">
 <% else %>
   <meta property="og:image" content="<%= image_url("og-image.png") %>">
   <meta property="og:image:type" content="image/png">

@@ -1,0 +1,68 @@
+require "test_helper"
+require "vips"
+
+class OgImageTest < ActiveSupport::TestCase
+  setup { @catalog = Catalog.new(Catalog.snapshot) }
+
+  def jpeg(bytes)
+    Vips::Image.new_from_buffer(bytes, "")
+  end
+
+  test "a theme card is a 1200x630 JPEG in the theme's own background color" do
+    theme = @catalog.find!("nujabes")
+    card = OgImage.new
+    image = jpeg(card.theme_card(theme))
+
+    assert_equal [ 1200, 630 ], [ image.width, image.height ]
+    assert_equal "jpegload_buffer", image.get("vips-loader")
+    assert card.complete?
+    expected = theme.background.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+    image.getpoint(4, 4).zip(expected).each { |got, want| assert_in_delta want, got, 6 }
+  end
+
+  test "an artist card shows the artist's themes" do
+    themes = @catalog.by_artist("OldJobobo")
+    card = OgImage.new
+    image = jpeg(card.artist_card("OldJobobo", themes))
+
+    assert_equal [ 1200, 630 ], [ image.width, image.height ]
+    assert card.complete?
+    assert_equal 3, OgImage.card_themes(themes).size
+  end
+
+  test "a card still draws when its pictures can't be fetched, and says so" do
+    OgImage.fetcher = ->(_url) { nil }
+    theme_card = OgImage.new
+    artist_card = OgImage.new
+
+    assert_equal 1200, jpeg(theme_card.theme_card(@catalog.find!("nujabes"))).width
+    assert_equal 1200, jpeg(artist_card.artist_card("HalmyLyseas", @catalog.by_artist("HalmyLyseas"))).width
+    assert_not theme_card.complete?
+    assert_not artist_card.complete?
+  end
+
+  test "a picture that isn't an image is drawn around like a missing one" do
+    OgImage.fetcher = ->(_url) { "<html>not an image</html>" }
+    card = OgImage.new
+
+    assert_equal 1200, jpeg(card.theme_card(@catalog.find!("nujabes"))).width
+    assert_not card.complete?
+  end
+
+  test "long names shrink to fit rather than run off the card" do
+    theme = @catalog.themes.max_by { |t| t.name.size }
+
+    assert_equal 1200, jpeg(OgImage.new.theme_card(theme)).width
+  end
+
+  test "keys change with what the card shows" do
+    data = Catalog.snapshot["themes"].find { |t| t["slug"] == "nujabes" }
+    theme = Theme.new(data)
+    pushed = Theme.new(data.merge("preview" => data["preview"].merge("src" => "https://example.test/new.webp")))
+
+    assert_equal OgImage.theme_key(theme), OgImage.theme_key(Theme.new(data))
+    assert_not_equal OgImage.theme_key(theme), OgImage.theme_key(pushed)
+    themes = @catalog.by_artist("OldJobobo")
+    assert_not_equal OgImage.artist_key("OldJobobo", themes), OgImage.artist_key("OldJobobo", themes.first(2))
+  end
+end

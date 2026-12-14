@@ -6,7 +6,7 @@ Themes are registered, validated and published by [omacom/omarchy-theme-registry
 
 ## Running locally
 
-Requires Ruby 3.4 (see `.ruby-version`; `mise install` sets it up).
+Requires Ruby 3.4 (see `.ruby-version`; `mise install` sets it up) and libvips for the share card images (`brew install vips`, or `apt install libvips` on Debian/Ubuntu).
 
 ```sh
 bundle install

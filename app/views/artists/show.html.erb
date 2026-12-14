@@ -1,7 +1,10 @@
 <% content_for :title, titled("Themes by #{@login}") %>
 <% content_for :description, "#{pluralize(@themes.size, 'community theme')} for Omarchy by #{@login}." %>
 <% content_for :head do %>
-  <%= render "shared/social_meta", url: artist_url(@login), theme: @themes.find(&:featured?) || @themes.max_by(&:stars) %>
+  <%# ?v= changes with the card, so sites that keep share images by URL fetch the new one. %>
+  <%= render "shared/social_meta", url: artist_url(@login),
+        image: artist_og_image_url(@login, v: OgImage.artist_key(@login, @themes)),
+        image_alt: "Omarchy themes by #{@login}" %>
 <% end %>
 <section class="border-b border-border">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">

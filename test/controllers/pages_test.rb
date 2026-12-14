@@ -95,7 +95,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[style*='--p-accent: #']"
     assert_select "body[style*='--primary: light-dark(']"
     assert_select "[data-controller=copy]", minimum: 2
-    assert_select "meta[property='og:image'][content^='https://']" # the theme's own preview on the CDN
+    assert_select "meta[property='og:image'][content^='http'][content*='/themes/nujabes/og.jpg?v=']" # its share card
     assert_select "a[href=?]", artist_path("HalmyLyseas")
   end
 

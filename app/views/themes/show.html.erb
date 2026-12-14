@@ -2,7 +2,8 @@
 <% content_for :description, (@theme.description.presence || "#{@theme.name}, a #{@theme.mode} community theme for Omarchy by #{@theme.artist_login}.") %>
 <% content_for :body_style, theme_primary_style(@theme) %>
 <% content_for :head do %>
-  <%= render "shared/social_meta", url: theme_url(@theme), theme: @theme %>
+  <%= render "shared/social_meta", url: theme_url(@theme), image: theme_og_image_url(@theme, v: OgImage.theme_key(@theme)),
+        image_alt: "#{@theme.name} by #{@theme.artist_login} on an Omarchy desktop" %>
 <% end %>
 
 <%# label, text, optional href/title for a link, optional time for a <time> %>

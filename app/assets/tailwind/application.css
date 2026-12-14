@@ -44,6 +44,25 @@
 		display: none;
 	}
 }
+/* Fades the edge of a sideways scroller that has more content past it. scroll_hint_controller.js
+   sets data-overflow-start / data-overflow-end; without JS nothing fades. */
+@utility scroll-hint {
+	--scroll-hint-start: 0px;
+	--scroll-hint-end: 0px;
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		#000 var(--scroll-hint-start),
+		#000 calc(100% - var(--scroll-hint-end)),
+		transparent
+	);
+	&[data-overflow-start] {
+		--scroll-hint-start: 2.5rem;
+	}
+	&[data-overflow-end] {
+		--scroll-hint-end: 2.5rem;
+	}
+}
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 

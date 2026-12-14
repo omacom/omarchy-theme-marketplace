@@ -14,15 +14,17 @@ module UiHelper
     nav_icon: "border-border bg-transparent text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground group-data-[over-hero]/header:border-transparent group-data-[over-hero]/header:hover:border-primary"
   }.freeze
 
+  # `pointer-coarse:` sizes apply on touch screens only, where 28-32px controls are hard to hit;
+  # pagination's `icon` stops at 36px so nine of them still fit a phone's width.
   BUTTON_SIZES = {
-    default: "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+    default: "h-8 pointer-coarse:h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
     xs: "h-6 gap-1 rounded-none px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-    sm: "h-7 gap-1 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+    sm: "h-7 pointer-coarse:h-10 pointer-coarse:px-3 gap-1 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
     lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-    nav: "h-7 gap-1.5 px-[9px] pt-0.5 leading-none",
-    icon: "size-8",
+    nav: "h-7 pointer-coarse:h-10 gap-1.5 px-[9px] pt-0.5 leading-none",
+    icon: "size-8 pointer-coarse:size-9",
     icon_xs: "size-6 rounded-none [&_svg:not([class*='size-'])]:size-3",
-    icon_sm: "size-7 rounded-none",
+    icon_sm: "size-7 pointer-coarse:size-10 rounded-none",
     icon_lg: "size-9"
   }.freeze
 
@@ -41,7 +43,7 @@ module UiHelper
   CARD_CONTENT = "px-(--card-spacing)"
   CARD_HEADER = "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-none px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)"
   CARD_TITLE = "font-heading text-sm font-medium group-data-[size=sm]/card:text-sm"
-  CARD_DESCRIPTION = "text-xs/relaxed text-muted-foreground"
+  CARD_DESCRIPTION = "text-[13px]/relaxed text-muted-foreground"
 
   INPUT_BASE = "h-8 w-full min-w-0 rounded-none border border-input bg-transparent px-2.5 py-1 text-xs transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/20 md:text-xs dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
 

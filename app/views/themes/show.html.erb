@@ -9,7 +9,7 @@
 
 <section class="border-b border-border">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
+    <nav aria-label="Breadcrumb" class="text-[13px] text-muted-foreground">
       <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground">Themes</a>
       <span class="mx-1.5" aria-hidden="true">/</span>
       <span class="text-foreground"><%= @theme.name %></span>
@@ -29,7 +29,11 @@
           <%= ui_badge variant: :outline, class: "gap-1.5" do %>
             <span class="size-2.5 rounded-full" style="background-color: <%= @theme.accent %>"></span><%= @theme.hue_label %>
           <% end %>
-          <% @theme.tags.each do |tag| %><%= ui_badge tag, variant: :outline %><% end %>
+          <%# Search matches tags, so a tag opens the gallery searched for it. %>
+          <% @theme.tags.each do |tag| %>
+            <%= link_to tag, root_path(q: tag, anchor: "themes"), title: "Themes tagged #{tag}",
+                  class: badge_class(variant: :outline, class: "pointer-coarse:h-8 pointer-coarse:px-2.5"), data: { slot: "badge" } %>
+          <% end %>
         </div>
       </div>
 
@@ -49,10 +53,10 @@
       <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
         <div class="shrink-0">
           <p class="text-sm font-medium">Install</p>
-          <p class="mt-0.5 text-xs text-muted-foreground sm:whitespace-nowrap">Run in a terminal</p>
+          <p class="mt-0.5 text-[13px] text-muted-foreground sm:whitespace-nowrap">Run in a terminal</p>
         </div>
         <div class="flex min-w-0 flex-1 items-stretch gap-1.5">
-          <code class="min-w-0 flex-1 overflow-x-auto border border-input bg-input/30 px-2.5 py-2 text-xs whitespace-nowrap"><%= @theme.install_command %></code>
+          <code class="min-w-0 flex-1 overflow-x-auto border border-input bg-input/30 px-2.5 py-2 text-[13px] whitespace-nowrap"><%= @theme.install_command %></code>
           <%= ui_button variant: :outline, "aria-label": "Copy install command", class: "h-auto shrink-0 gap-1.5 data-[copied=true]:border-primary data-[copied=true]:text-primary data-[copied=true]:hover:text-primary",
                 data: { controller: "copy", action: "copy#copy", copy_text_value: @theme.install_command } do %>
             <%= icon :copy, class: "size-4", data: { copy_target: "idle" } %>
@@ -63,7 +67,7 @@
           <% end %>
         </div>
       </div>
-      <p class="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+      <p class="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
         Or browse from Omarchy: menu → <span class="text-foreground">Install → Style → Theme</span>.
       </p>
     </div>
@@ -72,20 +76,22 @@
     <%# label, text, optional href/title for a link, optional datetime for a <time> %>
     <% details = [
       { label: "Artist", text: @theme.artist_login, href: artist_path(@theme.artist_login) },
-      { label: "Github Stars", text: number_with_delimiter(@theme.stars) },
+      { label: "GitHub Stars", text: number_with_delimiter(@theme.stars) },
       { label: "License", text: @theme.license || "Not specified" },
       { label: "Wallpapers", text: "#{@theme.backgrounds["count"].to_i}#{" + video" if @theme.backgrounds["has_video"]}" },
       { label: "Updated", text: @theme.pushed_at ? @theme.pushed_at.to_date.to_fs(:long) : "—", time: @theme.pushed_at },
       { label: "Listed", text: @theme.added_at&.to_fs(:long) || "—" },
+      # TEMPORARY wording, with Theme#install_command: the repo-address install takes the repository's
+      # latest commit, not this one. Back to "Installs the validated commit." once slug installs ship.
       { label: "Validated", text: @theme.short_commit, href: @theme.commit_url, title: "The commit the marketplace checked", mono: true,
-        note: "Installs the validated commit." }
+        note: "The commit the marketplace last checked." }
     ] %>
     <%# Four across, then the last three share the bottom row (a 12-column grid: 3 + 3 + 3 + 3, then
         4 + 4 + 4). On phones, two across with the odd one out spanning the row. %>
     <dl class="mt-5 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-12">
       <% details.each_with_index do |d, i| %>
         <div class="bg-card px-4 py-3 <%= i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
-          <dt class="text-[11px] font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
+          <dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
           <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
             <% if d[:href] %>
               <%= link_to d[:text], d[:href], class: "hover:text-primary #{"font-mono" if d[:mono]}".strip %>
@@ -105,7 +111,7 @@
 <section class="border-b border-border">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <h2 class="font-heading text-lg font-semibold tracking-tight">Palette</h2>
-    <p class="mt-1 text-xs text-muted-foreground">From the theme's <code>colors.toml</code>. Click a colour to copy it.</p>
+    <p class="mt-1 text-[13px] text-muted-foreground">From the theme's <code>colors.toml</code>. Click a colour to copy it.</p>
     <%# Accent/background/foreground fit any width; the two terminal rows share one sideways
         scroller on phones so base and bright colours stay aligned. %>
     <% base, *terminal = @theme.palette_rows %>
@@ -113,7 +119,7 @@
       <%= render partial: "themes/swatch", collection: base, as: :swatch %>
     </ul>
     <%# relative: absolutely positioned descendants (the copy buttons' sr-only status) must not escape the scroller and widen the page %>
-    <div class="scrollbar-hidden relative mt-2 overflow-x-auto">
+    <div class="scrollbar-hidden scroll-hint relative mt-2 overflow-x-auto" data-controller="scroll-hint">
       <div class="flex min-w-[1000px] flex-col gap-2 md:min-w-0">
         <% terminal.each do |row| %>
           <ul class="grid grid-cols-6 gap-2">
@@ -139,7 +145,7 @@
             <%= ui_card_description "Nothing here blocks installation; it is what the artist could still improve." %>
           <% end %>
           <%= ui_card_content do %>
-            <ul class="flex flex-col gap-1.5 text-xs">
+            <ul class="flex flex-col gap-1.5 text-[13px]">
               <% @theme.warning_labels.each do |w| %><li class="flex gap-2"><span class="text-muted-foreground" aria-hidden="true">–</span><%= w %></li><% end %>
             </ul>
           <% end %>
@@ -154,7 +160,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="font-heading text-lg font-semibold tracking-tight">Similar themes</h2>
-        <p class="mt-1 text-xs text-muted-foreground">The closest palettes in the marketplace.</p>
+        <p class="mt-1 text-[13px] text-muted-foreground">The closest palettes in the marketplace.</p>
       </div>
       <% if @theme.accent %>
         <%= link_to root_path(color: @theme.accent, filter: "all", anchor: "themes"), class: "inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" do %>
@@ -173,7 +179,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="font-heading text-lg font-semibold tracking-tight">More by <%= @theme.artist_login %></h2>
-        <p class="mt-1 text-xs text-muted-foreground"><%= link_to "All themes by #{@theme.artist_login}", artist_path(@theme.artist_login), class: "hover:text-primary" %></p>
+        <p class="mt-1 text-[13px] text-muted-foreground"><%= link_to "All themes by #{@theme.artist_login}", artist_path(@theme.artist_login), class: "hover:text-primary" %></p>
       </div>
       <a href="<%= @theme.issues_url %>" class="text-xs text-muted-foreground hover:text-foreground">Report a problem with this theme</a>
     </div>

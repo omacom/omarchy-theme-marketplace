@@ -30,8 +30,8 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "home filters, searches and pages via params" do
     get root_path(filter: "light")
     assert_response :success
-    assert_select "a[aria-pressed=true]", text: "Light"
-    assert_select "a[aria-pressed=false][href*='filter=dark']", text: "Dark"
+    assert_select "a[aria-current=true]", text: "Light"
+    assert_select "a:not([aria-current])[href*='filter=dark']", text: "Dark"
 
     get root_path(filter: "all", q: "nujabes")
     assert_response :success
@@ -39,8 +39,8 @@ class PagesTest < ActionDispatch::IntegrationTest
 
     get root_path(filter: "all", page: 2)
     assert_response :success
-    assert_select "nav[aria-label=pagination] a[aria-current=page]", text: "2"
-    assert_select "nav[aria-label=pagination] a[href*='page=3']"
+    assert_select "nav[aria-label=Pagination] a[aria-current=page]", text: "2"
+    assert_select "nav[aria-label=Pagination] a[href*='page=3']"
   end
 
   test "home answers turbo frame requests with the frame" do

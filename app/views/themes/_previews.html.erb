@@ -12,7 +12,7 @@
    image_o = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3.5 3.5"/>'
    chevron = '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
    logo = %(<svg viewBox="0 0 1200 1200" class="size-3 shrink-0" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/></svg>).html_safe %>
-<div class="scrollbar-hidden relative overflow-x-auto">
+<div class="scrollbar-hidden scroll-hint relative overflow-x-auto" data-controller="scroll-hint">
   <div class="relative aspect-[16/10] min-w-[780px] overflow-hidden md:min-w-0 border border-border text-(--p-foreground) <%= mono %>"
        style="<%= palette_style(theme) %>; background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--p-accent) 45%, var(--p-background)), transparent 60%), radial-gradient(90% 80% at 10% 100%, color-mix(in oklab, var(--p-magenta) 30%, var(--p-background)), transparent 65%), linear-gradient(160deg, var(--p-dark-background), var(--p-darker-background))"
        data-preview="desktop">

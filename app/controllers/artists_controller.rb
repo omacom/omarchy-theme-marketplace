@@ -1,18 +1,36 @@
 class ArtistsController < ApplicationController
-  SORTS = { "themes" => "Most themes", "name" => "Name" }.freeze
+  SORTS = { "themes" => "Most themes", "stars" => "Most stars", "new" => "Recently active", "name" => "Name" }.freeze
+  # Sorts with a meaningful first place show each artist's position.
+  RANKED_SORTS = %w[themes stars].freeze
+  # The artist's own page lists themes the way the gallery does; same choices, same default.
+  THEME_SORTS = ThemeQuery::SORTS
 
   def index
     @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "themes"
-    @artists = catalog.artist_stats
-    @artists = @artists.sort_by { |a| a[:login].downcase } if @sort == "name"
+    @artists = case @sort
+    when "stars" then catalog.artist_stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }
+    when "new" then catalog.artist_stats.sort_by { |a| [ -(a[:latest]&.jd || 0), a[:login].downcase ] }
+    when "name" then catalog.artist_stats.sort_by { |a| a[:login].downcase }
+    else catalog.artist_stats
+    end
+    @ranked = RANKED_SORTS.include?(@sort)
   end
 
   def show
     @login = params[:login]
-    @themes = catalog.by_artist(@login).sort_by { |t| t.name.downcase }
-    raise NotFound, "No themes by #{@login}" if @themes.empty?
-    @login = @themes.first.artist_login
+    themes = catalog.by_artist(@login)
+    raise NotFound, "No themes by #{@login}" if themes.empty?
+    @login = themes.first.artist_login
     # /artists/foo and /artists/FOO are the same page; send both to the catalog's spelling.
-    redirect_to artist_path(@login), status: :moved_permanently if params[:login] != @login
+    return redirect_to artist_path(@login, sort: params[:sort].presence), status: :moved_permanently if params[:login] != @login
+
+    @sort = THEME_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : ThemeQuery::DEFAULT_SORT
+    @themes = case @sort
+    when "stars" then themes.sort_by { |t| [ -t.stars, t.name.downcase ] }
+    when "name" then themes.sort_by { |t| t.name.downcase }
+    else themes.sort_by { |t| [ -(t.added_at&.jd || 0), t.name.downcase ] }
+    end
+    @stars = themes.sum(&:stars)
+    @artist_url = themes.first.artist_url
   end
 end

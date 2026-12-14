@@ -5,6 +5,7 @@ class ApplicationController < ActionController::Base
   helper_method :catalog
 
   rescue_from NotFound do
+    suggest_close_matches
     # HTML whatever the path ends in: a slug like "foo.json" would otherwise ask for a JSON template.
     render "errors/not_found", status: :not_found, formats: :html
   end
@@ -13,5 +14,26 @@ class ApplicationController < ActionController::Base
 
   def catalog
     @catalog ||= Catalog.current
+  end
+
+  SUGGESTIONS = 3
+
+  # For a mistyped or renamed theme or artist address: the listed ones spelled most like it.
+  def suggest_close_matches
+    if (slug = params[:slug].presence)
+      @suggested_themes = close_matches(slug, catalog.themes.map(&:slug)).filter_map { |s| catalog.find(s) }
+    elsif (login = params[:login].presence)
+      @suggested_artists = close_matches(login, catalog.artists)
+    end
+  rescue StandardError => e
+    Rails.logger.warn("[not_found] no suggestions: #{e.class}: #{e.message}")
+  end
+
+  # Names containing what was asked for first, then DidYouMean's spelling matches.
+  def close_matches(wanted, names)
+    wanted = wanted.to_s.downcase.first(100)
+    contains = wanted.size >= 3 ? names.select { |n| n.downcase.include?(wanted) || wanted.include?(n.downcase) } : []
+    spelled = DidYouMean::SpellChecker.new(dictionary: names).correct(wanted)
+    (contains + spelled).uniq.first(SUGGESTIONS)
   end
 end

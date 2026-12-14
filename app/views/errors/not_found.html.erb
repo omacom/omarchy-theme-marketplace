@@ -1,5 +1,7 @@
 <% content_for :title, "Not found — Omarchy Themes" %>
-<section class="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+<% themes = @suggested_themes.presence
+   artists = @suggested_artists.presence %>
+<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
   <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Not found</h1>
   <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
     There is no theme or page at this address. It may have been removed from the catalog, or the link is wrong.
@@ -7,4 +9,18 @@
   <div class="mt-6">
     <%= ui_button "Browse all themes", href: root_path(anchor: "themes") %>
   </div>
+
+  <% if themes %>
+    <h2 class="mt-12 font-heading text-lg font-semibold tracking-tight">Did you mean</h2>
+    <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <% themes.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
+    </div>
+  <% elsif artists %>
+    <h2 class="mt-12 font-heading text-lg font-semibold tracking-tight">Did you mean</h2>
+    <ul class="mt-5 flex flex-wrap gap-2">
+      <% artists.each do |login| %>
+        <li><%= ui_button login, href: artist_path(login), variant: :outline %></li>
+      <% end %>
+    </ul>
+  <% end %>
 </section>

@@ -131,6 +131,51 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path(anchor: "themes")
   end
 
+  test "a mistyped theme or artist address suggests the closest ones" do
+    get theme_path("nujabe")
+    assert_response :not_found
+    assert_select "h2", "Did you mean"
+    assert_select "[data-slot=card] a[href=?]", theme_path("nujabes")
+
+    get artist_path("halmylysea")
+    assert_response :not_found
+    assert_select "a[href=?]", artist_path("HalmyLyseas")
+
+    get theme_path("zzzzqqqq-nothing-like-it")
+    assert_response :not_found
+    assert_select "h2", text: "Did you mean", count: 0
+  end
+
+  test "artists index sorts by stars and recent activity and can be filtered in place" do
+    stats = Catalog.new(Catalog.snapshot).artist_stats
+    get artists_path(sort: "stars")
+    assert_response :success
+    assert_select "ol li:first-of-type a[href=?]", artist_path(stats.max_by { |a| a[:stars] }[:login])
+    assert_select "[data-controller=list-filter] input[type=search][data-list-filter-target=input]"
+    assert_select "ol li[data-list-filter-target=item][data-text]", count: stats.size
+
+    get artists_path(sort: "new")
+    assert_response :success
+    assert_select "select#artists-sort option[selected][value=new]"
+  end
+
+  test "artist page has a header with totals and sorts its themes" do
+    get artist_path("OldJobobo", sort: "name")
+    assert_response :success
+    assert_select "h1", /OldJobobo/
+    assert_select "img[src*='github.com/OldJobobo.png']"
+    assert_select "select#artist-sort option[selected][value=name]"
+    names = css_select("[data-slot=card] a.truncate").map { |a| a.text.downcase }
+    assert_equal names.sort, names
+  end
+
+  test "guide offers the form beside its contents, with hooks for copy buttons and the live contents list" do
+    get guide_path
+    assert_select "[data-controller=toc] nav[aria-label='On this page'] a[data-toc-target=link]", count: 4
+    assert_select "[data-controller=toc] a[href=?]", Rails.configuration.x.submit_url, text: /Open the submission form/
+    assert_select "article[data-controller=code-copy] template[data-code-copy-target=button]"
+  end
+
   test "unknown theme is a 404" do
     get theme_path("does-not-exist")
     assert_response :not_found

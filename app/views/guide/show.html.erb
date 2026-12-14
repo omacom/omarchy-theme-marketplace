@@ -10,17 +10,37 @@
   [ "what-gets-checked", "What gets checked" ],
   [ "install-update-and-remove", "Install, update, and remove" ]
 ] %>
-<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+<%# toc: marks the section being read in "On this page" (toc_controller.js).
+    code-copy: puts a copy of the <template> button below into each code block
+    (code_copy_controller.js); the markdown is sanitized, so the buttons cannot come from it.
+    The button is the same `copy` controller the theme page uses. %>
+<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6" data-controller="toc">
   <div class="grid grid-cols-1 gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
-    <nav aria-label="On this page" class="lg:sticky lg:top-20 lg:self-start">
-      <h2 class="font-heading text-xs tracking-widest text-muted-foreground uppercase">On this page</h2>
-      <ul class="mt-3.5 flex flex-col gap-1">
-        <% toc.each do |anchor, title| %>
-          <li><a href="#<%= anchor %>" class="block py-1.5 text-sm text-muted-foreground hover:text-foreground"><%= title %></a></li>
+    <div class="lg:sticky lg:top-20 lg:self-start">
+      <nav aria-label="On this page">
+        <h2 class="font-heading text-xs tracking-widest text-muted-foreground uppercase">On this page</h2>
+        <ul class="mt-3.5 flex flex-col border-l border-border">
+          <% toc.each do |anchor, title| %>
+            <li><a href="#<%= anchor %>" class="-ml-px block border-l border-transparent py-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground" data-toc-target="link"><%= title %></a></li>
+          <% end %>
+        </ul>
+      </nav>
+      <%# The form itself, for someone who has been here before. Still below the contents list, so
+          a first visit reads the flow first. %>
+      <%= ui_button href: Rails.configuration.x.submit_url, class: "mt-6 w-full gap-1.5 lg:w-auto", rel: "noopener" do %>
+        Open the submission form <%= icon :external_link, class: "size-3.5" %>
+      <% end %>
+    </div>
+    <article data-controller="code-copy" class="prose prose-pre:relative prose-pre:pr-12 prose-sm max-w-[72ch] prose-headings:font-heading prose-headings:tracking-tight prose-a:text-primary prose-code:before:content-none prose-code:after:content-none prose-code:font-normal prose-pre:rounded-none prose-pre:border prose-pre:border-border prose-pre:bg-card prose-pre:text-card-foreground prose-h2:scroll-mt-20 dark:prose-invert">
+      <template data-code-copy-target="button">
+        <%# 24px with 6px above: centred in a one-line block (36px inside its border), top right in a taller one. %>
+        <%= ui_button variant: :ghost, size: :icon_xs, class: "absolute top-1.5 right-1.5 text-muted-foreground", "aria-label": "Copy this code", title: "Copy",
+              data: { controller: "copy", action: "copy#copy" } do %>
+          <%= icon :copy, class: "size-3.5", data: { copy_target: "idle" } %>
+          <%= icon :check, class: "size-3.5", hidden: true, data: { copy_target: "done" } %>
+          <span class="sr-only" role="status" aria-live="polite" data-copy-target="status"></span>
         <% end %>
-      </ul>
-    </nav>
-    <article class="prose prose-sm max-w-[72ch] prose-headings:font-heading prose-headings:tracking-tight prose-a:text-primary prose-code:before:content-none prose-code:after:content-none prose-code:font-normal prose-pre:rounded-none prose-pre:border prose-pre:border-border prose-pre:bg-card prose-pre:text-card-foreground prose-h2:scroll-mt-20 dark:prose-invert">
+      </template>
       <%= @html %>
     </article>
   </div>

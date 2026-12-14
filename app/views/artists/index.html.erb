@@ -4,7 +4,9 @@
   <%= render "shared/social_meta", title: "Artists — Omarchy Themes",
         description: "Everyone with a theme in the Omarchy marketplace, ranked by themes published.", url: artists_url %>
 <% end %>
-<section class="border-b border-border">
+<%# list-filter: typing narrows the list in place (list_filter_controller.js); every artist is on
+    the page, so there is nothing to fetch. %>
+<section class="border-b border-border" data-controller="list-filter">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <nav aria-label="Breadcrumb" class="text-[13px] text-muted-foreground">
       <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground">Themes</a>
@@ -12,34 +14,45 @@
       <span class="text-foreground">Artists</span>
     </nav>
     <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl"><%= number_with_delimiter(@artists.size) %> Artists</h1>
+      <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl"><%= number_with_delimiter(@artists.size) %> Artists</h1>
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div class="relative w-full sm:w-64">
+          <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
+          <input type="search" placeholder="Find an artist…" aria-label="Find an artist" autocomplete="off"
+                 class="<%= input_class(class: "h-10 pl-9 sm:h-8") %>" data-list-filter-target="input" data-action="input->list-filter#filter">
+        </div>
+        <%= form_with url: artists_path, method: :get, class: "flex items-center gap-2", data: { turbo_action: "advance" } do |f| %>
+          <%= f.label :sort, "Sort by", class: "sr-only", for: "artists-sort" %>
+          <%= f.select :sort, options_for_select(ArtistsController::SORTS.to_a.map { |k, v| [ v, k ] }, @sort), {},
+                id: "artists-sort", onchange: "this.form.requestSubmit()",
+                class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
+        <% end %>
       </div>
-      <%= form_with url: artists_path, method: :get, class: "flex items-center gap-2", data: { turbo_action: "advance" } do |f| %>
-        <%= f.label :sort, "Sort by", class: "text-xs text-muted-foreground", for: "artists-sort" %>
-        <%= f.select :sort, options_for_select(ArtistsController::SORTS.to_a.map { |k, v| [ v, k ] }, @sort), {},
-              id: "artists-sort", onchange: "this.form.requestSubmit()",
-              class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
-      <% end %>
     </div>
+    <p class="sr-only" role="status" aria-live="polite" data-list-filter-target="status"></p>
 
     <ol class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <% @artists.each do |artist| %>
-        <li>
-          <a href="<%= artist_path(artist[:login]) %>" class="group flex h-full items-center gap-3 border border-border bg-card px-3 py-2.5 transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 outline-none">
-            <span class="w-6 shrink-0 text-right font-heading text-sm text-muted-foreground tabular-nums" title="Rank by themes published"><%= artist[:rank] %></span>
-            <%= image_tag "https://github.com/#{artist[:login]}.png?size=64", alt: "", width: 32, height: 32, loading: "lazy",
-                  class: "size-8 shrink-0 border border-border object-cover" %>
+      <% @artists.each_with_index do |artist, i| %>
+        <li data-list-filter-target="item" data-text="<%= artist[:login].downcase %>">
+          <a href="<%= artist_path(artist[:login]) %>" class="group flex h-full items-center gap-3 border border-border bg-card px-3 py-3 transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 outline-none">
+            <% if @ranked %>
+              <span class="w-6 shrink-0 text-right font-heading text-sm text-muted-foreground tabular-nums" title="Position by <%= ArtistsController::SORTS[@sort].downcase %>"><%= i + 1 %></span>
+            <% end %>
+            <%= image_tag "https://github.com/#{artist[:login]}.png?size=96", alt: "", width: 44, height: 44, loading: "lazy",
+                  class: "size-11 shrink-0 border border-border bg-muted object-cover" %>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium transition-colors group-hover:text-primary"><%= artist[:login] %></span>
-              <span class="block text-xs text-muted-foreground tabular-nums"><%= pluralize(artist[:count], "theme") %></span>
+              <span class="block text-[13px] text-muted-foreground tabular-nums"><%= pluralize(artist[:count], "theme") %></span>
             </span>
-            <span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums" title="GitHub stars across their themes">
-              <%= icon :star, class: "size-3.5" %><%= number_with_delimiter(artist[:stars]) %>
-            </span>
+            <% if artist[:stars].positive? %>
+              <span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums" title="GitHub stars across their themes">
+                <%= icon :star, class: "size-3.5" %><%= number_with_delimiter(artist[:stars]) %>
+              </span>
+            <% end %>
           </a>
         </li>
       <% end %>
     </ol>
+    <p class="mt-8 text-sm text-muted-foreground" hidden data-list-filter-target="empty">No artist by that name.</p>
   </div>
 </section>

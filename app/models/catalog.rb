@@ -146,10 +146,12 @@ class Catalog
 
   private
 
-  # One row per artist, ranked by themes published, ties broken by total stars.
+  # One row per artist, ranked by themes published, ties broken by total stars. `latest` is when
+  # their newest theme was listed.
   def rank_artists
     @themes.group_by(&:artist_login).map { |login, themes|
-      { login: login, url: themes.first.artist_url, count: themes.size, stars: themes.sum(&:stars) }
+      { login: login, url: themes.first.artist_url, count: themes.size, stars: themes.sum(&:stars),
+        latest: themes.filter_map(&:added_at).max }
     }.sort_by { |a| [ -a[:count], -a[:stars], a[:login].downcase ] }
       .each_with_index.map { |a, i| a.merge(rank: i + 1).freeze }
   end

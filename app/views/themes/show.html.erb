@@ -122,7 +122,7 @@
           </div>
         <% end %>
 
-        <%= ui_button href: @theme.repo, variant: :outline, class: "gap-1.5 lg:mt-auto" do %>
+        <%= ui_button href: @theme.repo, variant: :outline, class: "gap-1.5 lg:mt-auto", target: "_blank", rel: "noopener" do %>
           <%= icon :github, class: "size-4" %> View on GitHub
         <% end %>
       </div>
@@ -214,10 +214,7 @@
 <section class="border-b border-border">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h2 class="font-heading text-lg font-semibold tracking-tight">More by <%= @theme.artist_login %></h2>
-        <p class="mt-1 text-[13px] text-muted-foreground"><%= link_to "All themes by #{@theme.artist_login}", artist_path(@theme.artist_login), class: "hover:text-primary" %></p>
-      </div>
+      <h2 class="font-heading text-lg font-semibold tracking-tight">More by <%= link_to @theme.artist_login, artist_path(@theme.artist_login), class: "underline-offset-4 hover:text-primary hover:underline" %></h2>
       <a href="<%= @theme.issues_url %>" class="text-xs text-muted-foreground hover:text-foreground">Report a problem with this theme</a>
     </div>
     <% if @more_by_artist.any? %>

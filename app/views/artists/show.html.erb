@@ -35,7 +35,7 @@
                   class: button_class(variant: :outline, size: :sm, class: "h-8 py-0 pr-8 pl-2.5 text-xs leading-none") %>
           <% end %>
         <% end %>
-        <%= ui_button href: @artist_url, variant: :outline, class: "gap-1.5" do %>
+        <%= ui_button href: @artist_url, variant: :outline, class: "gap-1.5", target: "_blank", rel: "noopener" do %>
           <%= icon :github, class: "size-4" %> GitHub
         <% end %>
       </div>

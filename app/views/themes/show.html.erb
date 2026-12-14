@@ -31,7 +31,7 @@
     <div class="flex min-h-7 items-center justify-between gap-4" data-controller="theme-nav" data-theme-nav-slug-value="<%= @theme.slug %>"
          data-action="keydown@window->theme-nav#key">
       <nav aria-label="Breadcrumb" class="min-w-0 truncate text-[13px] text-muted-foreground">
-        <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground" data-theme-nav-target="back">Themes</a>
+        <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-1.5" data-theme-nav-target="back">Themes</a>
         <span class="mx-1.5" aria-hidden="true">/</span>
         <span class="text-foreground"><%= @theme.name %></span>
       </nav>

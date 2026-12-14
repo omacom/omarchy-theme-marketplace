@@ -15,8 +15,9 @@ export default class extends Controller {
     const galleryUrl = location.pathname === "/" ? `${location.pathname}${location.search}#themes` : read()?.galleryUrl
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ items, galleryUrl })) } catch {}
 
-    // One image at a time may carry the name, or the browser skips the transition.
-    document.querySelectorAll("[data-theme-slug] img").forEach((img) => { img.style.viewTransitionName = "" })
+    // One element at a time may carry the name, or the browser aborts the transition. That
+    // includes a theme page's own screenshot when the card clicked is on a theme page.
+    document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = "none" })
     const image = card.querySelector("img")
     if (image) image.style.viewTransitionName = "theme-preview"
   }

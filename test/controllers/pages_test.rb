@@ -216,11 +216,15 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "guide renders as one page with the submission flow" do
     get guide_path
     assert_response :success
-    assert_select "article h1", count: 0 # the page opens with its intro, no heading
+    assert_select "h1", count: 1
+    assert_select "article h1", "Create & submit a theme"
     assert_select "article h2#make-a-theme"
     assert_select "article h2#submit-a-theme"
     assert_select "article h2#what-gets-checked"
     assert_select "article h2#install-update-and-remove"
+    assert_select "article h3#the-preview-screenshot"
+    assert_select "article a[href='#the-preview-screenshot']"
+    assert_select "article img[src^='https://cdn.themes.omarchy.org/'][alt][width='1200'][height='675'][loading='lazy']", 1
     assert_select "article a[href=?]", Rails.configuration.x.submit_url
     assert_select "nav[aria-label='On this page'] a[href='#submit-a-theme']"
     get guide_page_path("nope")
@@ -266,6 +270,16 @@ class PagesTest < ActionDispatch::IntegrationTest
       assert_select "meta[property='og:image']"
     end
     assert_select "meta[name=description][content*=?]", "submit it to the marketplace"
+  end
+
+  test "pages set no cookies, so anyone can cache them" do
+    theme = Catalog.new(Catalog.snapshot).themes.first
+    [ root_path, artists_path, artist_path(theme.artist_login), theme_path(theme), guide_path ].each do |path|
+      get path
+      assert_response :success
+      assert_nil response.headers["Set-Cookie"], path
+      assert_select "meta[name='csrf-token']", count: 0
+    end
   end
 
   test "titles name the page, then the marketplace, and match the social tags" do

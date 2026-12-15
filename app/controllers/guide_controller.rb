@@ -11,8 +11,10 @@ class GuideController < ApplicationController
   # user input, but sanitising here means the view never calls html_safe and a stray tag in a
   # future edit can't become script. "id" is not on Rails' default attribute list and the
   # heading anchors the page links to need it.
-  ALLOWED_TAGS = %w[a blockquote code em h2 h3 h4 li ol p pre strong ul].freeze
-  ALLOWED_ATTRIBUTES = %w[class href id].freeze
+  # Images are for examples, such as a preview screenshot; the sanitizer still refuses a
+  # javascript: or data: src.
+  ALLOWED_TAGS = %w[a blockquote code em h2 h3 h4 img li ol p pre strong ul].freeze
+  ALLOWED_ATTRIBUTES = %w[alt class height href id loading src width].freeze
 
   def show
     @page = PAGES.keys.find { |page| page == (params[:page].presence || "index") }

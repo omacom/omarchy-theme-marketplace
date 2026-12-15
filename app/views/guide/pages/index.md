@@ -1,4 +1,4 @@
-How to build an Omarchy theme, list it on the marketplace, and use it once it's installed.
+In this guide: how to build an Omarchy theme, list it on the marketplace, and install, update or remove themes.
 
 ## Make a theme
 
@@ -8,8 +8,17 @@ The [Omarchy manual](https://omarchy.org/manual/making-your-own-theme/) has the 
 
 - Name the repository `omarchy-<name>-theme`. The part between the prefix and suffix becomes the theme's install name — lowercase, only letters, digits, `.`, `_`, `+` and `-`. If another theme already has that name, yours gets your GitHub username added (`gruvbox-yourname`), and the validation report says so.
 - Set `mode = "light"` or `mode = "dark"` in `colors.toml` (an empty `light.mode` file at the root also marks a light theme).
-- Save a 16:9 screenshot of the theme on a real desktop as `preview.png`. Omarchy's own theme switcher shows this exact file, and so does the marketplace.
+- Save a 16:9 screenshot of the theme in use as `preview.png` — see [the preview screenshot](#the-preview-screenshot) below.
 - Keep wallpapers a few MB each — `magick in.png -strip -resize '3840>' -quality 82 out.webp`.
+
+### The preview screenshot
+
+Omarchy's theme switcher and the marketplace both show `preview.png`. Capture your whole Omarchy screen with a few apps open, not just the wallpaper, so the palette shows.
+
+![Sunset Drive on Omarchy: btop, Neovim, a terminal and the Omarchy menu, with the top bar above them](https://cdn.themes.omarchy.org/v1/previews/sunset-drive/1e6804ed91d531c23fb7487b65db81bb5818c485/1200.webp){: width="1200" height="675" loading="lazy"}
+
+*[Sunset Drive](/themes/sunset-drive)'s preview: btop, Neovim, a terminal and the Omarchy menu, so one screenshot shows the palette in multiple apps.*
+{: .caption}
 
 Wallpapers go directly in `backgrounds/`. They can be stills (`jpg`, `png`, `webp`, …) or videos (`mp4`, `m4v`, `mov`, `webm`, `mkv`, `avi`), though a video wallpaper costs far more power than a still. A still can also have two companion videos with the same name, which the background picker never lists:
 

@@ -11,7 +11,9 @@
   { label: "Artist", text: @theme.artist_login, href: artist_path(@theme.artist_login) },
   { label: "GitHub Stars", text: number_with_delimiter(@theme.stars) },
   { label: "License", text: @theme.license || "Not specified" },
-  { label: "Wallpapers", text: "#{@theme.backgrounds["count"].to_i}#{" + video" if @theme.backgrounds["has_video"]}" },
+  # Count and total size. Video wallpapers are named in "Good to know"; here they would not fit.
+  { label: "Wallpapers", text: [ @theme.backgrounds["count"].to_i,
+                                 (number_to_human_size(@theme.backgrounds["total_bytes"], precision: 2) if @theme.backgrounds["total_bytes"].to_i.positive?) ].compact.join(" · ") },
   { label: "Updated", text: @theme.pushed_at ? @theme.pushed_at.strftime("%b %-d, %Y") : "—", time: @theme.pushed_at },
   { label: "Listed", text: @theme.added_at&.strftime("%b %-d, %Y") || "—" },
   # TEMPORARY wording, with Theme#install_command: the repo-address install takes the repository's

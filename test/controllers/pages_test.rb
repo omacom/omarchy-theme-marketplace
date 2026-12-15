@@ -272,6 +272,13 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "meta[name=description][content*=?]", "submit it to the marketplace"
   end
 
+  test "the theme page gives the wallpaper count and their total size" do
+    theme = Catalog.new(Catalog.snapshot).themes.max_by { |t| t.backgrounds["total_bytes"].to_i }
+    get theme_path(theme)
+    size = ActiveSupport::NumberHelper.number_to_human_size(theme.backgrounds["total_bytes"], precision: 2)
+    assert_select "dt + dd", text: "#{theme.backgrounds["count"]} · #{size}"
+  end
+
   test "pages set no cookies, so anyone can cache them" do
     theme = Catalog.new(Catalog.snapshot).themes.first
     [ root_path, artists_path, artist_path(theme.artist_login), theme_path(theme), guide_path ].each do |path|

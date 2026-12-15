@@ -26,6 +26,10 @@ module OmarchyMarketplaceSite
     config.x.registry_url = "https://github.com/omacom/omarchy-theme-registry"
     config.x.submit_url = "#{config.x.registry_url}/issues/new?template=submit-theme.yml"
 
+    # Every request is a GET with nothing to remember between them, so no session cookie
+    # (and no CSRF token, which lives in the session). Pages stay cacheable by anyone.
+    config.session_store :disabled
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

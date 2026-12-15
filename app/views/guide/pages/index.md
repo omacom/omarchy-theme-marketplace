@@ -46,10 +46,7 @@ Every theme page has an install command with the theme's repository address:
 omarchy theme install https://github.com/<artist>/<repository>
 ```
 
-{::comment}
-Hidden until Omarchy ships the marketplace menu. To restore, remove the comment markers:
 Or open **Super + Space → Install → Style → Theme** and paste the address.
-{:/comment}
 
 - **Switch** — Super + Ctrl + T (or **Appearance → Theme**) opens the theme switcher.
 - **Update** — `omarchy theme update` pulls the latest commit of each installed theme, or **Update → Extra Themes** in the menu.

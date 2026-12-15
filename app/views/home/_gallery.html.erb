@@ -12,8 +12,8 @@
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full md:w-72",
           data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "keydown@window->search#shortcut" } do |f| %>
       <%# Filled from #gallery-state by the search controller before each submit, so a search keeps
-          the mode, color and sort the person picked. Featured is left out: a search covers everything. %>
-      <% %i[mode hue sort color].each do |key| %>
+          the mode, color, video and sort the person picked. Featured is left out: a search covers everything. %>
+      <% %i[mode hue sort color video].each do |key| %>
         <%= f.hidden_field key, value: query.params_for[key], id: nil, disabled: query.params_for[key].blank?, data: { search_target: "state" } %>
       <% end %>
       <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
@@ -30,7 +30,7 @@
   <%= turbo_frame_tag "gallery", class: "block" do %>
     <%# Turbo swaps only the frame's children, so the current state lives on an element inside it. %>
     <div id="gallery-state" hidden data-mode="<%= query.mode %>" data-hue="<%= query.hue %>" data-sort="<%= query.params_for[:sort] %>"
-         data-color="<%= query.color %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
+         data-color="<%= query.color %>" data-video="<%= query.params_for[:video] %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
     <% if turbo_frame_request? %>
       <template data-gallery-target="facetsUpdate"><%= render "home/facets", query: query %></template>
     <% end %>

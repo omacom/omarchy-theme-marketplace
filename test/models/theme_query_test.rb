@@ -23,6 +23,22 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert both.results.all? { |t| t.light? && t.hue == "blue" }
   end
 
+  test "video keeps themes with a video wallpaper and combines with the other filters" do
+    videos = @catalog.themes.select(&:video?)
+    assert videos.any?
+    q = query(video: "1")
+    assert q.filtered?
+    assert_equal videos.size, q.total
+    assert_equal videos.size, query.video_count
+    assert q.results.all?(&:video?)
+    assert_equal({ video: "1" }, q.params_for)
+    dark = query(video: "1", mode: "dark")
+    assert dark.results.all? { |t| t.video? && t.dark? }
+    assert_equal dark.total, query(mode: "dark").video_count
+    assert_equal dark.total, q.mode_counts["dark"]
+    assert_not query(video: "yes").video?
+  end
+
   test "links from before the filters were split still work" do
     assert_equal "dark", query(filter: "dark").mode
     assert_equal "blue", query(filter: "blue").hue

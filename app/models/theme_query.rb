@@ -2,7 +2,7 @@
 # every gallery state is shareable.
 #
 # The filters are independent and combine: `mode` (dark/light), `hue` (a color bucket) or `color`
-# (any hex, closest first), `featured`, and the search text `q`. Links made before the filters were
+# (any hex, closest first), `featured`, `video` (themes with a video wallpaper), and the search text `q`. Links made before the filters were
 # split carried a single `filter=` value (featured/all/dark/light/<hue>); those still work.
 class ThemeQuery
   PER_PAGE = 24
@@ -37,18 +37,20 @@ class ThemeQuery
     @hue = [ params[:hue].to_s, legacy ].find { |v| HUES.include?(v) } unless @color
     # Searching only the featured few hides most of the catalog; a search always covers all of it.
     @featured = (params[:featured].to_s == "1" || legacy == "featured") && @query.blank? && !@color
+    @video = params[:video].to_s == "1"
     @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : DEFAULT_SORT
     @page = [ params[:page].to_i, 1 ].max
   end
 
   def featured? = @featured
+  def video? = @video
 
   # Whether anything narrows the catalog (sorting does not).
-  def filtered? = mode.present? || hue.present? || color.present? || featured? || query.present?
+  def filtered? = mode.present? || hue.present? || color.present? || featured? || video? || query.present?
 
   def results
     @results ||= begin
-      themes = narrow(searched, mode:, hue:)
+      themes = narrow(searched, mode:, hue:, video: video?)
       color ? by_color(themes) : sort_themes(themes)
     end
   end
@@ -66,19 +68,23 @@ class ThemeQuery
   # Only the current page's themes: what "Load more" appends to the ones already on screen.
   def page_results = results.slice((current_page - 1) * PER_PAGE, PER_PAGE) || []
 
-  # How many themes each mode / hue chip would show with the other filters as they are.
+  # How many themes each mode / hue / video chip would show with the other filters as they are.
   # No counts while a color is picked: those results are "the closest", not a fixed set.
   def mode_counts
-    @mode_counts ||= color ? {} : narrow(searched, hue:).map(&:mode).tally
+    @mode_counts ||= color ? {} : narrow(searched, hue:, video: video?).map(&:mode).tally
   end
 
   def hue_counts
-    @hue_counts ||= color ? {} : narrow(searched, mode:).map(&:hue).tally
+    @hue_counts ||= color ? {} : narrow(searched, mode:, video: video?).map(&:hue).tally
+  end
+
+  def video_count
+    @video_count ||= (narrow(searched, mode:, hue:).count(&:video?) unless color)
   end
 
   # URL params for a link that keeps the current state and changes some keys.
   def params_for(**changes)
-    base = { mode: mode, hue: hue, featured: ("1" if featured?), q: query.presence, color: color,
+    base = { mode: mode, hue: hue, featured: ("1" if featured?), video: ("1" if video?), q: query.presence, color: color,
              sort: (sort unless sort == DEFAULT_SORT), page: nil }
     base.merge(changes).compact
   end
@@ -100,9 +106,10 @@ class ThemeQuery
     end
   end
 
-  def narrow(themes, mode: nil, hue: nil)
+  def narrow(themes, mode: nil, hue: nil, video: false)
     themes = themes.select { |t| t.mode == mode } if mode
     themes = themes.select { |t| t.hue == hue } if hue
+    themes = themes.select(&:video?) if video
     themes
   end
 

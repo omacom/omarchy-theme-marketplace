@@ -13,7 +13,9 @@ class Theme
   # Notes shown on the theme page. Only what changes the experience for someone installing the
   # theme; what a marketplace install does or does not check out is artist information and stays
   # in the registry's validation report. BACKGROUND_HEAVY (one wallpaper over 8 MB) is left out for
-  # that reason: BACKGROUNDS_LARGE (the folder over 25 MB) is what makes an install slow.
+  # that reason: BACKGROUNDS_LARGE (the folder over 25 MB) is what makes an install slow. So are
+  # PREVIEW_ASPECT, NO_README and NO_LICENSE_FILE: they say nothing about the installed theme.
+  # VSCODE_JSON_INVALID too: Omarchy never stages vscode.json from a theme installed from a repo.
   WARNING_LABELS = {
     "MODE_UNDECLARED" => "Light/dark mode is not declared in colors.toml",
     "MODE_CONFLICT" => "Conflicting light/dark mode declarations",
@@ -25,12 +27,7 @@ class Theme
     "BACKGROUNDS_LARGE" => "Wallpapers are large (slow install)",
     "BACKGROUND_VIDEO" => "Includes video wallpapers",
     "BACKGROUND_FILENAME" => "Wallpaper filenames contain spaces or unusual characters",
-    "BACKGROUND_COMPANION_ORPHAN" => "Some intro or loop videos have no matching wallpaper",
-    "PREVIEW_ASPECT" => "Preview is not 16:9",
-    "NO_README" => "No README",
-    "NO_LICENSE_FILE" => "No LICENSE file",
-    "VSCODE_JSON_INVALID" => "vscode.json is invalid",
-    "KEYBOARD_RGB_INVALID" => "keyboard.rgb is invalid"
+    "BACKGROUND_COMPANION_ORPHAN" => "Some intro or loop videos have no matching wallpaper"
   }.freeze
 
   ATTRS = %i[slug name repo artist description license mode hue colors generation ignored_on_install
@@ -71,6 +68,9 @@ class Theme
   def thumb = preview["thumb"]
   def placeholder = preview["placeholder"]
   def featured? = featured
+
+  # At least one wallpaper is a video (the catalog's backgrounds.has_video).
+  def video? = backgrounds["has_video"] == true
   def dark? = mode == "dark"
   def light? = mode == "light"
   def accent = colors["accent"]

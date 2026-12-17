@@ -49,7 +49,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "home shows the featured themes above the gallery" do
     get root_path
     assert_response :success
-    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).featured.size, 8 ].min
+    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).featured.size, 3 ].min
     assert_select "#gallery [data-slot=card]", count: 24
     assert_select "#gallery-search[name=q]"
   end

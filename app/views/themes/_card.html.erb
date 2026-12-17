@@ -13,10 +13,6 @@
             style: "background-color: #{theme.placeholder}",
             class: "aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105" %>
     </span>
-    <%# The theme's own colors, the one thing the screenshot can't be searched by eye for. %>
-    <span class="flex h-1.5" aria-hidden="true">
-      <% theme.palette_strip.each do |hex| %><span class="flex-1" style="background-color: <%= hex %>"></span><% end %>
-    </span>
   </a>
   <%= ui_card_content class: "flex items-center justify-between gap-3" do %>
     <div class="min-w-0">

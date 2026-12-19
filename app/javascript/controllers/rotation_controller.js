@@ -8,7 +8,7 @@ import { Controller } from "@hotwired/stimulus"
 // so the strip is not the same three on every lap. The pictures of the group that is up next are
 // fetched as the set leaves, ahead of its return.
 //
-// It waits while the pointer or the focus is inside, while the section is off screen and while
+// It waits while the pointer is over the cards or the focus is inside, while the section is off screen and while
 // the page is in the background. Picking a tab ends the rotation: from then on it stays where the
 // person put it. With reduced motion it never moves by itself.
 export default class extends Controller {

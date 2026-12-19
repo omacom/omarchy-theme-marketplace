@@ -15,18 +15,15 @@ class Collection
   end
 
   def to_param = slug
+
+  # The title without a closing "collection", for places that already say so: "Winter" under
+  # Collections in a breadcrumb.
+  def short_title = title.sub(/\s+collection\z/i, "").presence || title
   def size = themes.size
 
   # A window may run over New Year: 12-01 to 01-05 covers December and the first days of January.
   def active?(date = Date.current)
     day = date.strftime("%m-%d")
     from <= self.until ? day.between?(from, self.until) : (day >= from || day <= self.until)
-  end
-
-  # "December 1 to January 5"
-  def window
-    [ from, self.until ].map { |day| Date.strptime("2000-#{day}", "%Y-%m-%d").strftime("%B %-d") }.join(" to ")
-  rescue Date::Error
-    nil
   end
 end

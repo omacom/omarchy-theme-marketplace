@@ -13,7 +13,6 @@ class CollectionTest < ActiveSupport::TestCase
   test "holds the listed themes in the curator's order" do
     assert_equal %w[snow frost], @winter.themes.map(&:slug)
     assert_equal "Winter collection", @winter.title
-    assert_equal "December 1 to January 5", @winter.window
   end
 
   test "a collection with no listed theme is left out" do

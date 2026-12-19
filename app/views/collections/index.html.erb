@@ -1,0 +1,45 @@
+<% content_for :title, titled("Collections") %>
+<% content_for :description, "Themes for Omarchy hand-picked by the curators for a season or an occasion." %>
+<% content_for :head do %>
+  <%= render "shared/social_meta", url: collections_url %>
+<% end %>
+<section class="border-b border-border">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Collections</h1>
+    <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Hand-picked by the curators.</p>
+    <% if @collections.any? %>
+      <%# One collection per row. The whole row is the link (the title's link is stretched over
+          it): words on the left from lg, and beside them a strip of its first themes' previews,
+          each cropped to a tall slice. Below lg the strip sits on top. %>
+      <div class="mt-8 flex flex-col gap-5">
+        <% @collections.each do |collection| %>
+          <article class="group relative flex flex-col overflow-hidden bg-card text-card-foreground ring-1 ring-foreground/10 transition-shadow hover:ring-foreground/25 has-focus-visible:ring-2 has-focus-visible:ring-ring lg:grid lg:min-h-72 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]" data-slot="card">
+            <div class="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+              <h2 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+                <a href="<%= collection_path(collection) %>" class="transition-colors outline-none group-hover:text-primary after:absolute after:inset-0"><%= collection.title %></a>
+              </h2>
+              <% if collection.description %>
+                <p class="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground"><%= collection.description %></p>
+              <% end %>
+              <p class="mt-6 flex items-center gap-1.5 text-[13px] font-medium" aria-hidden="true">
+                Browse <%= pluralize(collection.size, "theme") %>
+                <span class="transition-transform duration-200 group-hover:translate-x-1">→</span>
+              </p>
+            </div>
+            <div class="order-first grid aspect-[5/2] grid-cols-3 gap-px overflow-hidden bg-border sm:grid-cols-4 lg:order-none lg:aspect-auto lg:border-l lg:border-border">
+              <% collection.themes.first(4).each_with_index do |theme, n| %>
+                <span class="overflow-hidden <%= "max-sm:hidden" if n == 3 %>">
+                  <%= image_tag theme.image, srcset: { theme.thumb => "480w", theme.image => "1200w" }, sizes: "(min-width: 1024px) 480px, 60vw",
+                        alt: "", loading: "lazy", width: 1200, height: 675, style: "background-color: #{theme.placeholder}",
+                        class: "h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" %>
+                </span>
+              <% end %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="mt-8 text-sm text-muted-foreground">There are no collections right now.</p>
+    <% end %>
+  </div>
+</section>

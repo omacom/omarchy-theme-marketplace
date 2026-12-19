@@ -114,14 +114,26 @@ class PagesTest < ActionDispatch::IntegrationTest
         assert_select "h1", text: "Winter collection"
         assert_select "[data-slot=card]", count: 7
         assert_select "link[rel=canonical][href=?]", collection_url("winter")
+        assert_select "nav[aria-label=Breadcrumb] a[href=?]", collections_path, text: "Collections"
+        assert_select "nav[aria-label=Breadcrumb] span.text-foreground", text: "Winter"
+
+        get collections_path
+        assert_response :success
+        assert_select "h1", text: "Collections"
+        assert_select "[data-slot=card] a[href=?]", collection_path("winter"), text: "Winter collection"
+        assert_select "[data-slot=card] img", count: 4
 
         get sitemap_path
         assert_includes response.body, collection_url("winter")
+        assert_includes response.body, "<loc>#{collections_url}</loc>"
       end
     end
 
     get collection_path("winter")
     assert_response :not_found
+    get collections_path
+    assert_response :success
+    assert_select "[data-slot=card]", count: 0
   end
 
   test "home answers turbo frame requests with the frame and fresh filter chips" do

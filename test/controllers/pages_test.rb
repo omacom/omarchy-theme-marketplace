@@ -71,7 +71,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "home shows the featured themes above the gallery" do
     get root_path
     assert_response :success
-    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).featured.size, 3 ].min
+    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).find_collection("featured").size, 3 ].min
     assert_select "#gallery [data-slot=card]", count: 24
     assert_select "#gallery-search[name=q]"
   end
@@ -84,7 +84,7 @@ class PagesTest < ActionDispatch::IntegrationTest
         assert_select "section[data-controller=rotation] [role=tab]", count: 2
         assert_select "[role=tab][aria-selected=true]", text: /Featured/
         assert_select "[role=tab][aria-selected=false]", text: /Winter collection/
-        assert_select "#featured-panel:not([hidden]) [data-slot=card]", count: 3
+        assert_select "#collection-featured-panel:not([hidden]) [data-slot=card]", count: 3
         # Seven themes: two whole groups of three are in the page, the second one hidden.
         assert_select "#collection-winter-panel[hidden][inert] [data-slot=card]", count: 6
         assert_select "#collection-winter-panel li[hidden]", count: 3
@@ -124,7 +124,7 @@ class PagesTest < ActionDispatch::IntegrationTest
         assert_select "header #site-menu[popover] a[href=?][aria-current=page]", collections_path
         assert_select "header button[popovertarget=site-menu]"
         assert_select "[data-slot=card] a[href=?]", collection_path("winter"), text: "Winter collection"
-        assert_select "[data-slot=card] img", count: 4
+        assert_select "[data-slot=card] a[href=?]", collection_path("featured"), text: "Featured"
 
         get sitemap_path
         assert_includes response.body, collection_url("winter")
@@ -134,10 +134,9 @@ class PagesTest < ActionDispatch::IntegrationTest
 
     get collection_path("winter")
     assert_response :not_found
-    get collections_path
+    get collection_path("featured")
     assert_response :success
-    assert_select "[data-slot=card]", count: 0
-    assert_select "header a[href=?]", collections_path, count: 0
+    assert_select "h1", text: "Featured"
   end
 
   test "home answers turbo frame requests with the frame and fresh filter chips" do
@@ -412,7 +411,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_includes locs, artists_url
     assert_includes locs, theme_url("nujabes")
     assert_includes locs, artist_url("HalmyLyseas")
-    assert_equal 3 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
+    assert_includes locs, collections_url
+    assert_equal 4 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
     nujabes = xml.xpath("//url[loc=$loc]/lastmod", nil, loc: theme_url("nujabes")).text
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
   end

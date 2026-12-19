@@ -1,6 +1,7 @@
-# A curator's picks for a season or an occasion, from the catalog's `collections`. The home page
-# shows it only between `from` and `until` (MM-DD, both days included, every year); its own page
-# works all year. `themes` are in the curator's order.
+# A curator's picks, from the catalog's `collections`; `themes` are in the curator's order. With
+# `from` and `until` (MM-DD, both days included, every year) it is seasonal and takes its turn on
+# the home page only between them. Without them it is permanent, and is on the home page when the
+# curators set `home`. Its own page works all year either way.
 class Collection
   attr_reader :slug, :title, :description, :from, :until, :themes
 
@@ -8,8 +9,9 @@ class Collection
     @slug = data["slug"].to_s.freeze
     @title = data["title"].to_s.freeze
     @description = data["description"].presence&.freeze
-    @from = data["from"].to_s.freeze
-    @until = data["until"].to_s.freeze
+    @from = data["from"].presence&.freeze
+    @until = data["until"].presence&.freeze
+    @home = data["home"] == true
     @themes = Array(data["themes"]).filter_map { |slug| by_slug[slug] }.uniq.freeze
     freeze
   end
@@ -21,9 +23,15 @@ class Collection
   def short_title = title.sub(/\s+collection\z/i, "").presence || title
   def size = themes.size
 
+  def seasonal? = from.present? && self.until.present?
+
   # A window may run over New Year: 12-01 to 01-05 covers December and the first days of January.
-  def active?(date = Date.current)
+  def in_season?(date = Date.current)
+    return false unless seasonal?
     day = date.strftime("%m-%d")
     from <= self.until ? day.between?(from, self.until) : (day >= from || day <= self.until)
   end
+
+  # Whether it takes a turn at the top of the home page on `date`.
+  def on_home?(date = Date.current) = seasonal? ? in_season?(date) : @home
 end

@@ -1,24 +1,20 @@
-<%# The curators' picks, always above the gallery whatever it is filtered to: the featured themes,
-    and each collection that is in season (Catalog#collections_on). With more than one they take
-    turns in the same space: rotation_controller.js fades to the next every few seconds, and the
-    names are tabs for picking one. Without JavaScript the first stays up.
+<%# The curators' collections that are on the home page today (Catalog#home_collections: Featured,
+    the seasonal ones in season, and any other the curators put here), always above the gallery
+    whatever it is filtered to. With more than one they take turns in the same space:
+    rotation_controller.js fades to the next every few seconds, and the names are tabs for
+    picking one. Without JavaScript the first stays up.
     Each set is one sideways row below md, three across from md up. While they rotate, a set with
     more than three themes shows its next three each time its turn comes round, so every whole
     group of three is in the page (up to `most`) and all but the first start hidden. %>
 <% limit = 3
    most = 12
-   collections = catalog.collections_on
-   rotating = (catalog.featured.any? ? 1 : 0) + collections.size > 1
+   collections = catalog.home_collections
+   rotating = collections.size > 1
    # Whole groups only, so a turn never shows a short row.
    shown = ->(themes) { rotating ? themes.first([ themes.size - themes.size % limit, limit ].max).first(most) : themes.first(limit) }
-   sets = []
-   if catalog.featured.any?
-     sets << { key: "featured", title: "Featured", themes: shown.(catalog.featured),
-               more: (catalog.featured.size > limit ? [ "All #{catalog.featured.size} featured", root_path(featured: 1, anchor: "themes") ] : nil) }
-   end
-   collections.each do |collection|
-     sets << { key: "collection-#{collection.slug}", title: collection.title, themes: shown.(collection.themes),
-               more: (collection.size > limit ? [ "Browse collection", collection_path(collection) ] : nil) }
+   sets = collections.map do |collection|
+     { key: "collection-#{collection.slug}", title: collection.title, themes: shown.(collection.themes),
+       more: (collection.size > limit ? [ "Browse collection", collection_path(collection) ] : nil) }
    end %>
 <% if sets.any? %>
   <section aria-labelledby="featured-heading" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6"

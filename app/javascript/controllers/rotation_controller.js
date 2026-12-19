@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Sets of themes that take turns in one space (the home page's featured themes and the seasonal
-// collections). Every `interval` the next panel fades in, on a loop. The line under the current
+// Sets of themes that take turns in one space (the collections on the home
+// page). Every `interval` the next panel fades in, on a loop. The line under the current
 // tab fills as its turn runs, and that animation is the clock: pausing it pauses the rotation.
 //
 // A set with more themes than fit shows the next `group` of them each time its turn comes round,

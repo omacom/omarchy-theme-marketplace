@@ -113,6 +113,8 @@ class Catalog
     end
   end
 
+  FEATURED = "featured"
+
   attr_reader :generated_at, :schema_version
 
   # Everything derived from the themes is worked out here, once per catalog, and frozen: a built
@@ -127,12 +129,10 @@ class Catalog
     @artist_stats = rank_artists.freeze
     @dark = @themes.select(&:dark?).freeze
     @light = @themes.select(&:light?).freeze
-    @featured = @themes.select(&:featured?).freeze
-    @collections = data.fetch("collections", []).map { |c| Collection.new(c, @by_slug) }
-      .select { |c| c.slug.present? && c.themes.any? }.freeze
+    @collections = build_collections(data.fetch("collections", [])).freeze
   end
 
-  attr_reader :themes, :artists, :artist_stats, :dark, :light, :featured, :collections
+  attr_reader :themes, :artists, :artist_stats, :dark, :light, :collections
 
   def size = @themes.size
   def find(slug) = @by_slug[slug]
@@ -140,8 +140,9 @@ class Catalog
   def by_artist(login) = @by_artist.fetch(login.to_s.downcase, [])
   def new_themes = @themes.select(&:new?)
   def find_collection(slug) = @collections.find { |c| c.slug == slug }
-  # The collections in season on `date`. Asked per request: the catalog outlives midnight.
-  def collections_on(date = Date.current) = @collections.select { |c| c.active?(date) }
+  # The collections that take turns at the top of the home page on `date`, in the curators' order.
+  # Asked per request: the catalog outlives midnight.
+  def home_collections(date = Date.current) = @collections.select { |c| c.on_home?(date) }
 
   # The themes whose palettes look most like `theme`'s. Worked out per request rather than for
   # every pair up front, which would grow with the square of the catalog.
@@ -150,6 +151,17 @@ class Catalog
   end
 
   private
+
+  # A catalog from before Featured became a collection only marks its themes `featured`; those
+  # are gathered into the collection it would have, so the home page reads one shape.
+  def build_collections(listed)
+    collections = listed.map { |c| Collection.new(c, @by_slug) }.select { |c| c.slug.present? && c.themes.any? }
+    flagged = @themes.select(&:featured?)
+    if flagged.any? && collections.none? { |c| c.slug == FEATURED }
+      collections.unshift(Collection.new({ "slug" => FEATURED, "title" => "Featured", "home" => true, "themes" => flagged.map(&:slug) }, @by_slug))
+    end
+    collections
+  end
 
   # One row per artist, ranked by themes published, ties broken by total stars. `latest` is when
   # their newest theme was listed.

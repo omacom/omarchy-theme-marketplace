@@ -3,8 +3,7 @@
 # season keeps working.
 class CollectionsController < ApplicationController
   def index
-    # In season first, otherwise the curators' order.
-    @collections = catalog.collections.partition(&:active?).flatten
+    @collections = catalog.collections
   end
 
   def show

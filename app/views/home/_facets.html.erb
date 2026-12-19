@@ -31,14 +31,8 @@
       <span class="truncate">“<%= query.query %>”</span><%= icon :close, class: "size-3" %>
     <% end %>
   <% end %>
-  <% if query.featured? %>
-    <%= link_to root_path(query.params_for(featured: nil).merge(anchor: "themes")), class: button_class(variant: :secondary, size: :xs, class: "gap-1 pointer-coarse:h-8"),
-          "aria-label": "Remove the featured filter", data: link.merge(key: "remove-featured") do %>
-      Featured<%= icon :close, class: "size-3" %>
-    <% end %>
-  <% end %>
   <% if query.filtered? %>
-    <%= link_to "Clear all", root_path(query.params_for(mode: nil, hue: nil, color: nil, featured: nil, video: nil, q: nil).merge(anchor: "themes")),
+    <%= link_to "Clear all", root_path(query.params_for(mode: nil, hue: nil, color: nil, video: nil, q: nil).merge(anchor: "themes")),
           class: "text-xs whitespace-nowrap text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2", data: link.merge(key: "clear") %>
   <% end %>
 </div>

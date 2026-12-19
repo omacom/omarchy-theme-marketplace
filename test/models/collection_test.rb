@@ -16,30 +16,49 @@ class CollectionTest < ActiveSupport::TestCase
   end
 
   test "a collection with no listed theme is left out" do
-    assert_equal %w[winter spring], @catalog.collections.map(&:slug)
+    assert_equal %w[featured winter spring], @catalog.collections.map(&:slug)
     assert_nil @catalog.find_collection("empty")
   end
 
   test "is in season from its first day to its last, over New Year" do
-    assert @winter.active?(Date.new(2026, 12, 1))
-    assert @winter.active?(Date.new(2026, 12, 31))
-    assert @winter.active?(Date.new(2027, 1, 5))
-    refute @winter.active?(Date.new(2027, 1, 6))
-    refute @winter.active?(Date.new(2026, 11, 30))
+    assert @winter.seasonal?
+    assert @winter.in_season?(Date.new(2026, 12, 1))
+    assert @winter.in_season?(Date.new(2026, 12, 31))
+    assert @winter.in_season?(Date.new(2027, 1, 5))
+    refute @winter.in_season?(Date.new(2027, 1, 6))
+    refute @winter.in_season?(Date.new(2026, 11, 30))
 
     spring = @catalog.find_collection("spring")
-    assert spring.active?(Date.new(2027, 3, 20))
-    assert spring.active?(Date.new(2027, 4, 30))
-    refute spring.active?(Date.new(2027, 5, 1))
-    refute spring.active?(Date.new(2026, 12, 19))
+    assert spring.on_home?(Date.new(2027, 3, 20))
+    assert spring.on_home?(Date.new(2027, 4, 30))
+    refute spring.on_home?(Date.new(2027, 5, 1))
+    refute spring.on_home?(Date.new(2026, 12, 19))
   end
 
-  test "the catalog names the collections in season on a day" do
-    assert_equal %w[winter], @catalog.collections_on(Date.new(2026, 12, 19)).map(&:slug)
-    assert_empty @catalog.collections_on(Date.new(2026, 7, 1))
+  test "a collection without dates is permanent, and on the home page only when set to be" do
+    catalog = Catalog.new(Catalog.snapshot.merge("collections" => [
+      WINTER.except("from", "until").merge("slug" => "light"),
+      WINTER.except("from", "until").merge("slug" => "minimal", "home" => true) ]))
+    light, minimal = catalog.find_collection("light"), catalog.find_collection("minimal")
+    refute light.seasonal?
+    refute light.on_home?(Date.new(2026, 12, 19))
+    assert minimal.on_home?(Date.new(2026, 7, 1))
+    assert_includes catalog.collections, light
   end
 
-  test "a catalog without collections has none" do
-    assert_empty Catalog.new(Catalog.snapshot.except("collections")).collections
+  test "the catalog names the collections on the home page on a day, in the curators' order" do
+    assert_equal %w[featured winter], @catalog.home_collections(Date.new(2026, 12, 19)).map(&:slug)
+    assert_equal %w[featured], @catalog.home_collections(Date.new(2026, 7, 1)).map(&:slug)
+  end
+
+  test "featured is a collection: the catalog's own, or one gathered from the themes marked featured" do
+    marked = Catalog.snapshot["themes"].select { |t| t["featured"] }.map { |t| t["slug"] }
+    gathered = Catalog.new(Catalog.snapshot.except("collections")).find_collection("featured")
+    assert_equal marked.sort, gathered.themes.map(&:slug).sort
+    assert gathered.on_home?
+
+    own = Catalog.new(Catalog.snapshot.merge("collections" => [ WINTER.except("from", "until").merge("slug" => "featured", "title" => "Featured") ]))
+    assert_equal %w[snow frost], own.find_collection("featured").themes.map(&:slug)
+    assert_equal 1, own.collections.size
   end
 end

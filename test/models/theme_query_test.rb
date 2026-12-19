@@ -42,7 +42,6 @@ class ThemeQueryTest < ActiveSupport::TestCase
   test "links from before the filters were split still work" do
     assert_equal "dark", query(filter: "dark").mode
     assert_equal "blue", query(filter: "blue").hue
-    assert query(filter: "featured").featured?
     assert_not query(filter: "all").filtered?
     assert_equal({ mode: "light" }, query(filter: "light").params_for)
   end
@@ -53,24 +52,20 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_equal @catalog.size, q.total
   end
 
-  test "featured shows only the featured themes" do
-    q = query(featured: "1")
-    assert q.featured?
-    assert_equal @catalog.featured, q.results.sort_by { |t| @catalog.themes.index(t) }
-  end
-
   test "searches name and artist" do
     assert query(q: "nuja").results.map(&:slug).include?("nujabes")
     assert query(q: "halmy").results.map(&:slug).include?("nujabes")
     assert_empty query(q: "zzzzzzzz").results
   end
 
-  test "a search covers the whole catalog, not just featured, and keeps mode and hue" do
-    q = query(featured: "1", q: "nuja")
-    assert_not q.featured?
-    assert_includes q.results.map(&:slug), "nujabes"
+  test "a search keeps mode and hue" do
+    assert_includes query(q: "nuja").results.map(&:slug), "nujabes"
     assert_equal "dark", query(mode: "dark", q: "nuja").mode
-    assert query(featured: "1", q: "  ").featured?
+  end
+
+  test "the featured filter is gone: its old links show everything" do
+    assert_not query(featured: "1").filtered?
+    assert_not query(filter: "featured").filtered?
   end
 
   test "counts what each mode and hue chip would show" do
@@ -123,9 +118,8 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_equal distances.sort, distances
   end
 
-  test "a color search covers the whole catalog, replaces the hue and keeps the mode" do
-    q = query(featured: "1", hue: "blue", color: "#ff69b4")
-    assert_not q.featured?
+  test "a color search replaces the hue and keeps the mode" do
+    q = query(hue: "blue", color: "#ff69b4")
     assert_nil q.hue
     assert query(mode: "light", color: "#ff69b4").results.all?(&:light?)
     assert_equal "#ff69b4", q.params_for[:color]

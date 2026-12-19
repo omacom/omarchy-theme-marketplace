@@ -12,7 +12,7 @@
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full md:w-72",
           data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "keydown@window->search#shortcut" } do |f| %>
       <%# Filled from #gallery-state by the search controller before each submit, so a search keeps
-          the mode, color, video and sort the person picked. Featured is left out: a search covers everything. %>
+          the mode, color, video and sort the person picked. %>
       <% %i[mode hue sort color video].each do |key| %>
         <%= f.hidden_field key, value: query.params_for[key], id: nil, disabled: query.params_for[key].blank?, data: { search_target: "state" } %>
       <% end %>

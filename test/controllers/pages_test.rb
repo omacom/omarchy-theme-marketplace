@@ -163,7 +163,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_select "a[href=?]", artist_path("HalmyLyseas")
 
-    get theme_path("zzzzqqqq-nothing-like-it")
+    # No word in it: an address that contains a listed theme's name ("nothing") is offered that theme.
+    get theme_path("zzzzqqqq-xjkvw-qqzzxx")
     assert_response :not_found
     assert_select "h2", text: "Did you mean", count: 0
   end

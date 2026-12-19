@@ -85,8 +85,10 @@ class PagesTest < ActionDispatch::IntegrationTest
         assert_select "[role=tab][aria-selected=true]", text: /Featured/
         assert_select "[role=tab][aria-selected=false]", text: /Winter collection/
         assert_select "#featured-panel:not([hidden]) [data-slot=card]", count: 3
-        assert_select "#collection-winter-panel[hidden][inert] [data-slot=card]", count: 3
-        assert_select "a[href=?][hidden]", collection_path("winter"), text: "All 4 themes"
+        # Seven themes: two whole groups of three are in the page, the second one hidden.
+        assert_select "#collection-winter-panel[hidden][inert] [data-slot=card]", count: 6
+        assert_select "#collection-winter-panel li[hidden]", count: 3
+        assert_select "a[href=?][hidden]", collection_path("winter"), text: "All 7 themes"
       end
     end
   end
@@ -110,7 +112,7 @@ class PagesTest < ActionDispatch::IntegrationTest
         get collection_path("winter")
         assert_response :success
         assert_select "h1", text: "Winter collection"
-        assert_select "[data-slot=card]", count: 4
+        assert_select "[data-slot=card]", count: 7
         assert_select "link[rel=canonical][href=?]", collection_url("winter")
 
         get sitemap_path
@@ -399,9 +401,9 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
   end
 
-  # The snapshot with a winter collection of four themes, for the length of the block.
+  # The snapshot with a winter collection of seven themes, for the length of the block.
   def with_collections
-    themes = Catalog.new(Catalog.snapshot).themes.first(4).map(&:slug)
+    themes = Catalog.new(Catalog.snapshot).themes.first(7).map(&:slug)
     data = Catalog.snapshot.merge("collections" => [ { "slug" => "winter", "title" => "Winter collection",
       "from" => "12-01", "until" => "01-05", "themes" => themes } ])
     original = Catalog.method(:snapshot)

@@ -4,12 +4,16 @@ import { Controller } from "@hotwired/stimulus"
 // collections). Every `interval` the next panel fades in, on a loop. The line under the current
 // tab fills as its turn runs, and that animation is the clock: pausing it pauses the rotation.
 //
+// A set with more themes than fit shows the next `group` of them each time its turn comes round,
+// so the strip is not the same three on every lap. The pictures of the group that is up next are
+// fetched as the set leaves, ahead of its return.
+//
 // It waits while the pointer or the focus is inside, while the section is off screen and while
 // the page is in the background. Picking a tab ends the rotation: from then on it stays where the
 // person put it. With reduced motion it never moves by itself.
 export default class extends Controller {
   static targets = ["tab", "panel", "more", "bar"]
-  static values = { interval: { type: Number, default: 8000 } }
+  static values = { interval: { type: Number, default: 8000 }, group: { type: Number, default: 3 } }
 
   connect() {
     this.holds = new Set()
@@ -57,6 +61,14 @@ export default class extends Controller {
   }
 
   show(index) {
+    const leaving = this.panelTargets[this.index]
+    const arriving = this.panelTargets[index]
+    if (leaving && leaving !== arriving) {
+      this.cards(leaving, 1).forEach((card) => card.querySelectorAll("img").forEach((img) => { img.loading = "eager" }))
+      leaving.dataset.shown = ""
+    }
+    // Its second turn onwards: on to the next group, while it is still out of sight.
+    if (arriving !== leaving && "shown" in arriving.dataset) this.advance(arriving)
     this.index = index
     this.tabTargets.forEach((tab, i) => {
       tab.setAttribute("aria-selected", i === index)
@@ -65,6 +77,21 @@ export default class extends Controller {
     this.panelTargets.forEach((panel, i) => { panel.inert = i !== index })
     this.moreTargets.forEach((link) => { link.hidden = Number(link.dataset.index) !== index })
     this.run()
+  }
+
+  // The cards of the group `ahead` turns on from the one showing in `panel`.
+  cards(panel, ahead) {
+    const all = [...panel.querySelectorAll("li")]
+    if (all.length <= this.groupValue) return all
+    const first = Math.max(all.findIndex((card) => !card.hidden), 0)
+    const start = (first + ahead * this.groupValue) % all.length
+    return all.slice(start, start + this.groupValue)
+  }
+
+  advance(panel) {
+    const next = this.cards(panel, 1)
+    panel.querySelectorAll("li").forEach((card) => { card.hidden = !next.includes(card) })
+    panel.querySelectorAll("[data-controller~=scroll-hint]").forEach((row) => { row.scrollLeft = 0 })
   }
 
   run() {

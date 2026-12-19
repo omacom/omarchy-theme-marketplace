@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   # Slugs may contain dots ("foo.v2"), which Rails would otherwise read as a format.
   get "themes/:slug", to: "themes#show", as: :theme, constraints: { slug: %r{[^/]+} }, format: false
   get "random", to: "themes#random", as: :random_theme
+  get "collections/:slug", to: "collections#show", as: :collection, constraints: { slug: /[a-z0-9-]+/ }
   get "artists", to: "artists#index", as: :artists
   get "artists/:login", to: "artists#show", as: :artist, constraints: { login: /[A-Za-z0-9-]+/ }
 

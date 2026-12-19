@@ -1,24 +1,66 @@
-<%# The curators' picks, always above the gallery whatever it is filtered to. One sideways row
-    below md, three across from md up. %>
+<%# The curators' picks, always above the gallery whatever it is filtered to: the featured themes,
+    and each collection that is in season (Catalog#collections_on). With more than one they take
+    turns in the same space: rotation_controller.js fades to the next every few seconds, and the
+    names are tabs for picking one. Without JavaScript the first stays up.
+    Each set is one sideways row below md, three across from md up. %>
 <% limit = 3
-   themes = catalog.featured.first(limit) %>
-<% if themes.any? %>
-  <section aria-labelledby="featured-heading" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 id="featured-heading" class="font-heading text-xs tracking-widest text-muted-foreground uppercase">Featured</h2>
-      <% if catalog.featured.size > limit %>
-        <%= link_to "All #{catalog.featured.size} featured", root_path(featured: 1, anchor: "themes"), class: "text-[13px] text-muted-foreground hover:text-foreground" %>
+   sets = []
+   if catalog.featured.any?
+     sets << { key: "featured", title: "Featured", themes: catalog.featured.first(limit),
+               more: (catalog.featured.size > limit ? [ "All #{catalog.featured.size} featured", root_path(featured: 1, anchor: "themes") ] : nil) }
+   end
+   catalog.collections_on.each do |collection|
+     sets << { key: "collection-#{collection.slug}", title: collection.title, themes: collection.themes.first(limit),
+               more: (collection.size > limit ? [ "All #{collection.size} themes", collection_path(collection) ] : nil) }
+   end
+   rotating = sets.size > 1 %>
+<% if sets.any? %>
+  <section aria-labelledby="featured-heading" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6"
+           <% if rotating %>data-controller="rotation" data-action="mouseenter->rotation#hover mouseleave->rotation#unhover focusin->rotation#focus focusout->rotation#blur"<% end %>>
+    <%# A fixed height while rotating: the sets' links differ, and the row must not grow with them. %>
+    <div class="flex items-baseline justify-between gap-4 <%= "h-8 pointer-coarse:h-9" if rotating %>">
+      <% if rotating %>
+        <h2 id="featured-heading" class="sr-only">Curated themes</h2>
+        <div role="tablist" aria-labelledby="featured-heading" class="flex min-w-0 items-baseline gap-5">
+          <% sets.each_with_index do |set, i| %>
+            <button type="button" role="tab" id="<%= set[:key] %>-tab" aria-controls="<%= set[:key] %>-panel" aria-selected="<%= i.zero? %>" tabindex="<%= i.zero? ? 0 : -1 %>"
+                    class="group relative cursor-pointer pb-1.5 font-heading text-xs tracking-widest whitespace-nowrap text-muted-foreground uppercase transition-colors hover:text-foreground aria-selected:text-foreground pointer-coarse:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-rotation-target="tab" data-action="rotation#pick keydown->rotation#key">
+              <%= set[:title] %>
+              <%# Fills while this set is up; rotation_controller.js animates it as the countdown. %>
+              <span class="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-primary group-aria-selected:scale-x-100" data-rotation-target="bar" aria-hidden="true"></span>
+            </button>
+          <% end %>
+        </div>
+      <% else %>
+        <h2 id="featured-heading" class="font-heading text-xs tracking-widest text-muted-foreground uppercase"><%= sets.first[:title] %></h2>
+      <% end %>
+      <% sets.each_with_index do |set, i| %>
+        <% if set[:more] %>
+          <%= link_to set[:more].first, set[:more].last, hidden: !i.zero?, class: "shrink-0 text-[13px] text-muted-foreground hover:text-foreground",
+                data: { rotation_target: "more", index: i } %>
+        <% end %>
       <% end %>
     </div>
-    <div class="scrollbar-hidden scroll-hint relative mt-4 overflow-x-auto md:overflow-visible" data-controller="scroll-hint">
-      <%# p-px: room for the cards' 1px ring, which the scroller would otherwise clip. %>
-      <ul class="flex w-max gap-4 p-px md:grid md:w-auto md:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
-        <% themes.each do |theme| %>
-          <li class="w-64 md:w-auto">
-            <%= render "themes/card", theme: theme, sizes: "(min-width: 1152px) 357px, (min-width: 768px) calc((100vw - 80px) / 3), 256px" %>
-          </li>
-        <% end %>
-      </ul>
+    <%# The sets share one grid cell, so the section is as tall as the tallest and nothing below
+        moves when they change. %>
+    <%# The tabs carry their own space below, for the line under them. %>
+    <div class="grid <%= rotating ? "mt-1.5" : "mt-4" %>">
+      <% sets.each_with_index do |set, i| %>
+        <div <% if rotating %>role="tabpanel" id="<%= set[:key] %>-panel" aria-labelledby="<%= set[:key] %>-tab" data-rotation-target="panel"<% end %>
+             class="col-start-1 row-start-1 min-w-0 transition-opacity duration-500 inert:opacity-0 motion-reduce:transition-none" <%= "hidden inert" unless i.zero? %>>
+          <div class="scrollbar-hidden scroll-hint relative overflow-x-auto md:overflow-visible" data-controller="scroll-hint">
+            <%# p-px: room for the cards' 1px ring, which the scroller would otherwise clip. %>
+            <ul class="flex w-max gap-4 p-px md:grid md:w-auto md:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
+              <% set[:themes].each do |theme| %>
+                <li class="w-64 md:w-auto">
+                  <%= render "themes/card", theme: theme, sizes: "(min-width: 1152px) 357px, (min-width: 768px) calc((100vw - 80px) / 3), 256px" %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        </div>
+      <% end %>
     </div>
   </section>
 <% end %>

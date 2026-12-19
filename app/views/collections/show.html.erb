@@ -1,0 +1,22 @@
+<% content_for :title, titled(@collection.title) %>
+<% content_for :description, @collection.description || "#{pluralize(@collection.size, 'hand-picked theme')} for Omarchy." %>
+<% content_for :head do %>
+  <%= render "shared/social_meta", url: collection_url(@collection) %>
+<% end %>
+<section class="border-b border-border">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <nav aria-label="Breadcrumb" class="text-[13px] text-muted-foreground">
+      <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-1.5">Themes</a>
+      <span class="mx-1.5" aria-hidden="true">/</span>
+      <span class="text-foreground"><%= @collection.title %></span>
+    </nav>
+    <h1 class="mt-5 font-heading text-2xl font-semibold tracking-tight sm:text-3xl"><%= @collection.title %></h1>
+    <% if @collection.description %>
+      <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground"><%= @collection.description %></p>
+    <% end %>
+    <p class="mt-1.5 text-sm text-muted-foreground tabular-nums"><%= pluralize(@collection.size, "theme") %> picked by the curators</p>
+    <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
+      <% @collection.themes.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
+    </div>
+  </div>
+</section>

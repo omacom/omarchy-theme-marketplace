@@ -12,6 +12,8 @@ The marketplace is built on a static, versioned catalog published by [omacom/oma
 
 The base URL is currently a development host and will move to `cdn.themes.omarchy.org` for production; the paths will not change. Responses carry `Cache-Control` (5 minutes for JSON, one year for previews) and `Access-Control-Allow-Origin: *`.
 
+`catalog.json` also carries `collections`: the curators' seasonal collections, each with a `slug`, `title`, optional `description`, the `themes` it names (slugs, in order) and a `from`/`until` window as `MM-DD` that repeats every year.
+
 ## Entry shape
 
 ```json

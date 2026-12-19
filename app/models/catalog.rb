@@ -128,15 +128,20 @@ class Catalog
     @dark = @themes.select(&:dark?).freeze
     @light = @themes.select(&:light?).freeze
     @featured = @themes.select(&:featured?).freeze
+    @collections = data.fetch("collections", []).map { |c| Collection.new(c, @by_slug) }
+      .select { |c| c.slug.present? && c.themes.any? }.freeze
   end
 
-  attr_reader :themes, :artists, :artist_stats, :dark, :light, :featured
+  attr_reader :themes, :artists, :artist_stats, :dark, :light, :featured, :collections
 
   def size = @themes.size
   def find(slug) = @by_slug[slug]
   def find!(slug) = find(slug) || raise(NotFound, "No theme #{slug.inspect}")
   def by_artist(login) = @by_artist.fetch(login.to_s.downcase, [])
   def new_themes = @themes.select(&:new?)
+  def find_collection(slug) = @collections.find { |c| c.slug == slug }
+  # The collections in season on `date`. Asked per request: the catalog outlives midnight.
+  def collections_on(date = Date.current) = @collections.select { |c| c.active?(date) }
 
   # The themes whose palettes look most like `theme`'s. Worked out per request rather than for
   # every pair up front, which would grow with the square of the catalog.

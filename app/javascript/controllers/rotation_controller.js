@@ -1,0 +1,79 @@
+import { Controller } from "@hotwired/stimulus"
+
+// Sets of themes that take turns in one space (the home page's featured themes and the seasonal
+// collections). Every `interval` the next panel fades in, on a loop. The line under the current
+// tab fills as its turn runs, and that animation is the clock: pausing it pauses the rotation.
+//
+// It waits while the pointer or the focus is inside, while the section is off screen and while
+// the page is in the background. Picking a tab ends the rotation: from then on it stays where the
+// person put it. With reduced motion it never moves by itself.
+export default class extends Controller {
+  static targets = ["tab", "panel", "more", "bar"]
+  static values = { interval: { type: Number, default: 8000 } }
+
+  connect() {
+    this.holds = new Set()
+    this.stopped = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // Left hidden in the markup so that without JavaScript only the first shows.
+    this.panelTargets.forEach((panel) => { panel.hidden = false })
+    this.onVisibility = () => this.hold("background", document.hidden)
+    document.addEventListener("visibilitychange", this.onVisibility)
+    this.observer = new IntersectionObserver(([entry]) => this.hold("offscreen", !entry.isIntersecting))
+    this.observer.observe(this.element)
+    this.show(0)
+  }
+
+  disconnect() {
+    this.countdown?.cancel()
+    this.observer?.disconnect()
+    document.removeEventListener("visibilitychange", this.onVisibility)
+  }
+
+  pick(event) {
+    this.stopped = true
+    this.show(this.tabTargets.indexOf(event.currentTarget))
+  }
+
+  // Left and right move between the tabs, as in any tab list.
+  key(event) {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    const count = this.tabTargets.length
+    this.stopped = true
+    this.show((this.index + step + count) % count)
+    this.tabTargets[this.index].focus()
+  }
+
+  hover() { this.hold("hover", true) }
+  unhover() { this.hold("hover", false) }
+  focus() { this.hold("focus", true) }
+  blur(event) { if (!this.element.contains(event.relatedTarget)) this.hold("focus", false) }
+
+  hold(reason, on) {
+    on ? this.holds.add(reason) : this.holds.delete(reason)
+    if (!this.countdown) return
+    this.holds.size ? this.countdown.pause() : this.countdown.play()
+  }
+
+  show(index) {
+    this.index = index
+    this.tabTargets.forEach((tab, i) => {
+      tab.setAttribute("aria-selected", i === index)
+      tab.tabIndex = i === index ? 0 : -1
+    })
+    this.panelTargets.forEach((panel, i) => { panel.inert = i !== index })
+    this.moreTargets.forEach((link) => { link.hidden = Number(link.dataset.index) !== index })
+    this.run()
+  }
+
+  run() {
+    this.countdown?.cancel()
+    this.countdown = null
+    if (this.stopped || this.panelTargets.length < 2) return
+    this.countdown = this.barTargets[this.index].animate(
+      [{ scale: "0 1" }, { scale: "1 1" }], { duration: this.intervalValue, easing: "linear" })
+    this.countdown.onfinish = () => this.show((this.index + 1) % this.panelTargets.length)
+    if (this.holds.size) this.countdown.pause()
+  }
+}

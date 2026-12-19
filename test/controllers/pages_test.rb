@@ -76,6 +76,52 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#gallery-search[name=q]"
   end
 
+  test "home rotates featured with a collection that is in season" do
+    with_collections do
+      travel_to Date.new(2026, 12, 19) do
+        get root_path
+        assert_response :success
+        assert_select "section[data-controller=rotation] [role=tab]", count: 2
+        assert_select "[role=tab][aria-selected=true]", text: /Featured/
+        assert_select "[role=tab][aria-selected=false]", text: /Winter collection/
+        assert_select "#featured-panel:not([hidden]) [data-slot=card]", count: 3
+        assert_select "#collection-winter-panel[hidden][inert] [data-slot=card]", count: 3
+        assert_select "a[href=?][hidden]", collection_path("winter"), text: "All 4 themes"
+      end
+    end
+  end
+
+  test "home shows only featured when no collection is in season" do
+    with_collections do
+      travel_to Date.new(2026, 7, 1) do
+        get root_path
+        assert_response :success
+        assert_select "[data-controller=rotation]", count: 0
+        assert_select "[role=tab]", count: 0
+        assert_select "h2#featured-heading", text: "Featured"
+        assert_select "a[href=?]", collection_path("winter"), count: 0
+      end
+    end
+  end
+
+  test "a collection has its own page all year" do
+    with_collections do
+      travel_to Date.new(2026, 7, 1) do
+        get collection_path("winter")
+        assert_response :success
+        assert_select "h1", text: "Winter collection"
+        assert_select "[data-slot=card]", count: 4
+        assert_select "link[rel=canonical][href=?]", collection_url("winter")
+
+        get sitemap_path
+        assert_includes response.body, collection_url("winter")
+      end
+    end
+
+    get collection_path("winter")
+    assert_response :not_found
+  end
+
   test "home answers turbo frame requests with the frame and fresh filter chips" do
     get root_path(mode: "dark"), headers: { "Turbo-Frame" => "gallery" }
     assert_response :success
@@ -348,9 +394,23 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_includes locs, artists_url
     assert_includes locs, theme_url("nujabes")
     assert_includes locs, artist_url("HalmyLyseas")
-    assert_equal 3 + catalog.size + catalog.artists.size, locs.size
+    assert_equal 3 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
     nujabes = xml.xpath("//url[loc=$loc]/lastmod", nil, loc: theme_url("nujabes")).text
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
+  end
+
+  # The snapshot with a winter collection of four themes, for the length of the block.
+  def with_collections
+    themes = Catalog.new(Catalog.snapshot).themes.first(4).map(&:slug)
+    data = Catalog.snapshot.merge("collections" => [ { "slug" => "winter", "title" => "Winter collection",
+      "from" => "12-01", "until" => "01-05", "themes" => themes } ])
+    original = Catalog.method(:snapshot)
+    Catalog.define_singleton_method(:snapshot) { data }
+    Catalog.reset!
+    yield
+  ensure
+    Catalog.define_singleton_method(:snapshot, original)
+    Catalog.reset!
   end
 
   test "robots.txt allows everything and points at the sitemap" do

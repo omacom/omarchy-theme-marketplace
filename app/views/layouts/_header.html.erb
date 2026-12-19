@@ -1,7 +1,11 @@
 <%# On the home page the header is see-through over the hero until the page scrolls (header_controller.js),
     and its buttons stay quiet until the hero is behind it, as on the Omarchy plugin marketplace;
     every other page gets the solid header and buttons straight away. %>
-<% overlay = current_page?(root_path) %>
+<% overlay = current_page?(root_path) 
+   # Collections only while there is one to show.
+   links = [ [ "Themes", root_path(anchor: "themes"), "themes" ],
+             ([ "Collections", collections_path, "collections" ] if catalog.collections.any?),
+             [ "Artists", artists_path, "artists" ] ].compact %>
 <header class="group/header sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-lg transition-[background-color,border-color] duration-200 data-[transparent]:border-transparent data-[transparent]:bg-transparent data-[transparent]:backdrop-blur-none"
         <% if overlay %>data-controller="header" data-transparent data-over-hero<% end %>>
   <div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 min-[480px]:gap-3 sm:px-6">
@@ -11,18 +15,43 @@
       <span class="hidden sm:inline">Theme Marketplace</span>
     </a>
 
-    <%# Below 480px the four controls only fit with tighter spacing and the button cut to "Submit". %>
-    <div class="ml-auto flex items-center gap-0.5 min-[480px]:gap-1.5">
+    <%# From md the links sit in the bar. Below it they are in a menu that opens under the bar
+        (a popover: the browser closes it on Escape, on a tap elsewhere and on leaving the page),
+        with the light/dark switch, and the bar keeps only the button, cut to "Submit" below 480px, and
+        the menu button. %>
+    <div class="ml-auto flex items-center gap-1 min-[480px]:gap-1.5">
       <%# The links carry no side padding, so the space between them and before the button is the same. %>
-      <div class="mr-1.5 flex items-center gap-2 min-[480px]:mr-2 min-[480px]:gap-3.5">
-        <% [ [ "Themes", root_path(anchor: "themes"), "themes" ], [ "Artists", artists_path, "artists" ] ].each do |label, path, section| %>
+      <nav aria-label="Main" class="mr-2 hidden items-center gap-3.5 md:flex">
+        <% links.each do |label, path, section| %>
           <% current = controller_name == section %>
           <%= link_to label, path, "aria-current": (current ? "page" : nil),
                 class: "flex h-7 pointer-coarse:h-10 items-center pt-0.5 font-mono text-[11px] font-semibold tracking-[.05em] uppercase leading-none transition-colors hover:text-primary #{current ? "text-primary" : "text-muted-foreground"}" %>
         <% end %>
-      </div>
+      </nav>
       <%= ui_button href: guide_path, variant: :nav, size: :nav do %><span>Submit<span class="max-[479px]:sr-only"> a theme</span></span> <span class="max-[479px]:hidden" aria-hidden="true">→</span><% end %>
-      <%= render "layouts/theme_toggle" %>
+      <span class="hidden md:contents"><%= render "layouts/theme_toggle" %></span>
+      <%= ui_button variant: :nav_icon, size: :icon_sm, class: "md:hidden", "aria-label": "Menu", popovertarget: "site-menu" do %>
+        <%= icon :menu, class: "size-[15px] group-has-[:popover-open]/header:hidden" %>
+        <%= icon :close, class: "hidden size-[15px] group-has-[:popover-open]/header:block" %>
+      <% end %>
     </div>
+  </div>
+
+  <div id="site-menu" popover class="inset-auto top-14 left-0 m-0 w-full max-w-none border-0 border-b border-border bg-background p-0 text-foreground shadow-lg backdrop:bg-transparent md:hidden!">
+    <nav aria-label="Main" class="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6">
+      <% links.each do |label, path, section| %>
+        <% current = controller_name == section %>
+        <%= link_to path, "aria-current": (current ? "page" : nil),
+              class: "flex h-12 items-center justify-between border-b border-border font-mono text-xs font-semibold tracking-[.05em] uppercase transition-colors hover:text-primary #{current ? "text-primary" : "text-foreground"}" do %>
+          <%= label %><span class="text-muted-foreground" aria-hidden="true">→</span>
+        <% end %>
+      <% end %>
+      <%# The same switch as the bar's button from md, as a row here. %>
+      <button type="button" class="flex h-12 cursor-pointer items-center justify-between font-mono text-xs font-semibold tracking-[.05em] text-foreground uppercase transition-colors hover:text-primary"
+              data-controller="theme" data-action="theme#toggle">
+        <span><span class="dark:hidden">Dark</span><span class="hidden dark:inline">Light</span> mode</span>
+        <span class="text-muted-foreground"><%= icon :moon, class: "size-[15px] dark:hidden" %><%= icon :sun, class: "hidden size-[15px] dark:block" %></span>
+      </button>
+    </nav>
   </div>
 </header>

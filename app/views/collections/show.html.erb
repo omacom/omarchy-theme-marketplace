@@ -14,7 +14,6 @@
     <% if @collection.description %>
       <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground"><%= @collection.description %></p>
     <% end %>
-    <p class="mt-1.5 text-sm text-muted-foreground tabular-nums"><%= pluralize(@collection.size, "theme") %> picked by the curators</p>
     <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
       <% @collection.themes.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
     </div>

@@ -88,7 +88,7 @@ class PagesTest < ActionDispatch::IntegrationTest
         # Seven themes: two whole groups of three are in the page, the second one hidden.
         assert_select "#collection-winter-panel[hidden][inert] [data-slot=card]", count: 6
         assert_select "#collection-winter-panel li[hidden]", count: 3
-        assert_select "a[href=?][hidden]", collection_path("winter"), text: "All 7 themes"
+        assert_select "a[href=?][hidden]", collection_path("winter"), text: "Browse collection"
       end
     end
   end

@@ -46,6 +46,28 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#gallery a[href*='page=3']", text: "Load more"
   end
 
+  test "home, theme pages and the guide point at the Theme Marketplace plugin" do
+    plugin_url = Rails.configuration.x.plugin_url
+    command = Rails.configuration.x.plugin_install_command
+
+    get root_path
+    assert_response :success
+    assert_select "#plugin" do
+      assert_select "code", text: command
+      assert_select "button[data-copy-text-value=?]", command
+      assert_select "a[href=?]", plugin_url, text: /View plugin/
+    end
+
+    get theme_path("nujabes")
+    assert_response :success
+    assert_select "[data-install-bar-target=box] a[href=?]", plugin_url, text: "Theme Marketplace plugin"
+
+    get guide_path
+    assert_response :success
+    assert_select "a[href=?]", plugin_url
+    assert_select "code", text: command
+  end
+
   test "home shows the featured themes above the gallery" do
     get root_path
     assert_response :success

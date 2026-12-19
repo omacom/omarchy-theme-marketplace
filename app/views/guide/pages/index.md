@@ -62,3 +62,11 @@ Or open **Super + Space → Install → Style → Theme** and paste the address.
 - **Remove** — `omarchy theme remove <name>`, or **Remove → Theme** in the menu. Switch to another theme first if the one you're removing is active.
 
 Themes installed from a repository can only contribute colors, wallpapers (with their intros and loops) and previews — never code.
+
+### Directly from Omarchy
+
+The [Theme Marketplace plugin](https://plugins.omarchy.org/plugin.html?id=tahayvr.theme-marketplace) browses this catalog inside Omarchy: search, preview, install, update and remove themes without opening a browser. It installs the commit the marketplace validated. It needs Omarchy 4.6 or newer:
+
+```sh
+omarchy plugin add https://github.com/tahayvr/omarchy-theme-marketplace-plugin --enable
+```

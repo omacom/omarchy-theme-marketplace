@@ -1,0 +1,31 @@
+<%# The Theme Marketplace plugin: the same catalog, browsed and installed from the Omarchy desktop.
+    Under the gallery, above the catalog figures. %>
+<% command = Rails.configuration.x.plugin_install_command %>
+<section id="plugin" aria-labelledby="plugin-heading" class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+  <div class="flex flex-col gap-4 border border-border bg-card p-4 text-card-foreground lg:flex-row lg:items-center lg:gap-8 sm:p-5">
+    <div class="min-w-0 lg:flex-1">
+      <h2 id="plugin-heading" class="text-sm font-medium">Browse and install these themes directly from Omarchy</h2>
+      <p class="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+        The Theme Marketplace plugin brings this catalog to Omarchy: search, preview, install, update and remove themes without opening a browser.
+        It installs the commit the marketplace validated.
+      </p>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-2 lg:w-[30rem] lg:shrink-0">
+      <code class="block border border-input bg-input/30 px-2.5 py-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]"><%= command %></code>
+      <div class="flex gap-2">
+        <%= ui_button "aria-label": "Copy plugin install command", class: "flex-1 gap-1.5 data-[copied=true]:text-primary-foreground!",
+              data: { controller: "copy", action: "copy#copy", copy_text_value: command } do %>
+          <%= icon :copy, class: "size-4", data: { copy_target: "idle" } %>
+          <span data-copy-target="idle">Copy install command</span>
+          <%= icon :check, class: "size-4", hidden: true, data: { copy_target: "done" } %>
+          <span data-copy-target="done" hidden>Copied</span>
+          <span class="sr-only" role="status" aria-live="polite" data-copy-target="status"></span>
+        <% end %>
+        <%= ui_button href: Rails.configuration.x.plugin_url, variant: :outline, class: "flex-1 gap-1.5" do %>
+          View plugin <%= icon :external_link, class: "size-3.5" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>

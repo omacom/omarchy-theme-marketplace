@@ -26,6 +26,12 @@ module OmarchyMarketplaceSite
     config.x.registry_url = "https://github.com/omacom/omarchy-theme-registry"
     config.x.submit_url = "#{config.x.registry_url}/issues/new?template=submit-theme.yml"
 
+    # The Omarchy plugin that browses and installs marketplace themes from the desktop
+    # (tahayvr/omarchy-theme-marketplace-plugin). Its listing on the plugin marketplace is
+    # the link the site promotes; the install command comes from its README.
+    config.x.plugin_url = "https://plugins.omarchy.org/plugin.html?id=tahayvr.theme-marketplace"
+    config.x.plugin_install_command = "omarchy plugin add https://github.com/tahayvr/omarchy-theme-marketplace-plugin --enable"
+
     # Every request is a GET with nothing to remember between them, so no session cookie
     # (and no CSRF token, which lives in the session). Pages stay cacheable by anyone.
     config.session_store :disabled

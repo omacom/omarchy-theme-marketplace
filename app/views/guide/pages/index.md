@@ -13,7 +13,7 @@ The [Omarchy manual](https://omarchy.org/manual/making-your-own-theme/) has the 
 
 ### The preview screenshot
 
-Omarchy's theme switcher and the marketplace both show `preview.png`. Capture your whole Omarchy screen with a few apps open, not just the wallpaper, so the palette shows.
+Omarchy's theme switcher and the marketplace both show `preview.png`. Capture your whole Omarchy screen with a few apps open, not just the wallpaper, so the palette shows. A submission whose preview is one of its own wallpapers is sent back for a screenshot, and from January 8, 2027 a listed theme with one is taken off the marketplace until it has a real preview.
 
 ![Sunset Drive on Omarchy: btop, Neovim, a terminal and the Omarchy menu, with the top bar above them](https://cdn.themes.omarchy.org/v1/previews/sunset-drive/1e6804ed91d531c23fb7487b65db81bb5818c485/1200.webp){: width="1200" height="675" loading="lazy"}
 
@@ -41,9 +41,9 @@ Once listed, the marketplace follows your repository's default branch — push c
 
 ## What gets checked
 
-**Blocks a listing** — repository missing, private, or over 400 MB; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or narrower than 1000 px; no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
+**Blocks a listing** — repository missing, private, or over 400 MB; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
 
-**Shown as notes, never blocks** — files Omarchy drops on install; `mode` missing or declared inconsistently; wallpapers oversized, in other subfolders, or with unusual filenames; an intro or loop with no still of the same name; a preview that isn't 16:9; no README, LICENSE, or `omarchy-theme` GitHub topic; scripts or binaries in the repository.
+**Shown as notes, never blocks** — files Omarchy drops on install; `mode` missing or declared inconsistently; wallpapers oversized, in other subfolders, or with unusual filenames; an intro or loop with no still of the same name; a preview that isn't 16:9, or until January 8, 2027 on a theme already listed, one that is just a wallpaper; no README, LICENSE, or `omarchy-theme` GitHub topic; scripts or binaries in the repository.
 
 A listed theme is checked again every six hours. If its repository goes missing, turns private, or stops passing these checks, it drops off the marketplace at the next check, and you get a GitHub notification listing what to fix. It comes back automatically once it passes again. There's no need to resubmit.
 

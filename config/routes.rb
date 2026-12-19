@@ -12,6 +12,7 @@ Rails.application.routes.draw do
 
   # Share cards for og:image (OgImagesController).
   get "themes/:slug/og.jpg", to: "og_images#theme", as: :theme_og_image, constraints: { slug: %r{[^/]+} }, format: false
+  get "collections/:slug/og.jpg", to: "og_images#collection", as: :collection_og_image, constraints: { slug: /[a-z0-9-]+/ }, format: false
   get "artists/:login/og.jpg", to: "og_images#artist", as: :artist_og_image, constraints: { login: /[A-Za-z0-9-]+/ }, format: false
 
   get "guide", to: "guide#show", defaults: { page: "index" }, as: :guide

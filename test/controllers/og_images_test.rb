@@ -26,6 +26,17 @@ class OgImagesTest < ActionDispatch::IntegrationTest
     assert_equal "image/jpeg", response.media_type
   end
 
+  test "a collection's share card" do
+    get collection_og_image_path("featured")
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    assert_equal [ 1200, 630 ], Vips::Image.new_from_buffer(response.body, "").then { [ it.width, it.height ] }
+
+    get collection_path("featured")
+    assert_select "meta[property='og:image'][content*='/collections/featured/og.jpg?v=']"
+  end
+
   test "crawlers that aren't modern browsers still get the card" do
     get theme_og_image_path("nujabes"), headers: { "User-Agent" => "facebookexternalhit/1.1" }
 
@@ -37,6 +48,9 @@ class OgImagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     get artist_og_image_path("no-such-artist")
+    assert_response :not_found
+
+    get collection_og_image_path("no-such-collection")
     assert_response :not_found
   end
 

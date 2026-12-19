@@ -30,6 +30,17 @@ class OgImageTest < ActiveSupport::TestCase
     assert_equal 3, OgImage.card_themes(themes).size
   end
 
+  test "a collection card shows its first themes, and its key follows them" do
+    collection = @catalog.find_collection("featured")
+    card = OgImage.new
+    image = jpeg(card.collection_card(collection))
+
+    assert_equal [ 1200, 630 ], [ image.width, image.height ]
+    assert card.complete?
+    reordered = Collection.new({ "slug" => "featured", "title" => "Featured", "themes" => collection.themes.map(&:slug).reverse }, @catalog.themes.index_by(&:slug))
+    assert_not_equal OgImage.collection_key(collection), OgImage.collection_key(reordered)
+  end
+
   test "a card still draws when its pictures can't be fetched, and says so" do
     OgImage.fetcher = ->(_url) { nil }
     theme_card = OgImage.new

@@ -1,14 +1,15 @@
 require "net/http"
 
-# The Open Graph share cards for theme and artist pages: 1200×630 JPEGs drawn with libvips. Shapes
+# The Open Graph share cards for theme, artist and collection pages: 1200×630 JPEGs drawn with libvips. Shapes
 # are small SVGs, text is Pango in JetBrains Mono (vendor/fonts, static cuts of the site's web
 # font), and the screenshots come from the catalog's preview URLs. Every color, name and number
-# comes from the catalog; a theme's card is drawn in that theme's own palette, an artist's in the
-# site's dark one. Both carry the site header's lockup: the Omarchy wordmark in the primary color
+# comes from the catalog; a theme's card is drawn in that theme's own palette, an artist's and a
+# collection's in the site's dark one. All carry the site header's lockup: the Omarchy wordmark in the primary color
 # (on a theme card, the theme's accent nudged for contrast, as on its page) and "THEME MARKETPLACE".
 #
 #   OgImage.new.theme_card(theme)            # => JPEG bytes
 #   OgImage.new.artist_card(login, themes)
+#   OgImage.new.collection_card(collection)
 #
 # A screenshot or avatar that can't be fetched is drawn without (a palette panel, an initial), and
 # `complete?` turns false so the caller can avoid keeping that card for long.
@@ -55,6 +56,11 @@ class OgImage
   def self.artist_key(login, themes)
     shown = card_themes(themes)
     digest(login, themes.size, themes.sum(&:stars), shown.map { |t| [ t.slug, t.image ] })
+  end
+
+  def self.collection_key(collection)
+    shown = collection.themes.first(3)
+    digest("collection", collection.slug, collection.title, collection.size, shown.map { |t| [ t.slug, t.image ] })
   end
 
   def self.digest(*parts) = Digest::SHA256.hexdigest([ VERSION, *parts ].to_json)[0, 20]
@@ -129,6 +135,25 @@ class OgImage
     layers << [ stats_line, MARGIN, SHOT_Y + SHOT_HEIGHT - stats_line.height ]
 
     layers.concat(fanned_shots(shown, colors))
+    layers << [ bar(colors[:accent]), 0, HEIGHT - 8 ]
+
+    render(colors[:background], layers)
+  end
+
+  # A collection: its title in the site's mono caps, and its first three themes as a cascade.
+  def collection_card(collection)
+    colors = SITE_COLORS
+    layers = []
+
+    layers << [ brand(colors[:accent], colors[:foreground]), MARGIN, BRAND_Y ]
+    label = mono("COLLECTION", size: 19, color: colors[:accent])
+    layers << [ label, MARGIN, SHOT_Y ]
+    title = fit_text(collection.title.upcase, color: colors[:foreground], max: 56, min: 26, width: TEXT_WIDTH, height: 260)
+    layers << [ title, MARGIN, SHOT_Y + label.height + 22 ]
+    count = text("#{collection.size} #{"theme".pluralize(collection.size)}", size: 22, color: colors[:muted], width: TEXT_WIDTH)
+    layers << [ count, MARGIN, SHOT_Y + SHOT_HEIGHT - count.height ]
+
+    layers.concat(fanned_shots(collection.themes.first(3), colors))
     layers << [ bar(colors[:accent]), 0, HEIGHT - 8 ]
 
     render(colors[:background], layers)

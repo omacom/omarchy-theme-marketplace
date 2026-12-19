@@ -1,4 +1,4 @@
-# The share card images named by og:image on theme and artist pages (OgImage draws them).
+# The share card images named by og:image on theme, artist and collection pages (OgImage draws them).
 #
 # Not an ApplicationController: link-preview crawlers don't send a modern browser's user agent, and
 # allow_browser would turn them away. A card is drawn once per catalog change, then served from
@@ -19,6 +19,11 @@ class OgImagesController < ActionController::Base
 
     login = themes.first.artist_login
     serve(OgImage.artist_key(login, themes)) { |card| card.artist_card(login, themes) }
+  end
+
+  def collection
+    collection = catalog.find_collection(params[:slug]) or return head(:not_found)
+    serve(OgImage.collection_key(collection)) { |card| card.collection_card(collection) }
   end
 
   private

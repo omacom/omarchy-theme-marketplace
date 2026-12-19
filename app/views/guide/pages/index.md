@@ -47,6 +47,10 @@ Once listed, the marketplace follows your repository's default branch — push c
 
 A listed theme is checked again every six hours. If its repository goes missing, turns private, or stops passing these checks, it drops off the marketplace at the next check, and you get a GitHub notification listing what to fix. It comes back automatically once it passes again. There's no need to resubmit.
 
+## Take your theme off the marketplace
+
+Fill out the [**Remove a theme**](https://github.com/omacom/omarchy-theme-registry/issues/new?template=remove-theme.yml) form from the GitHub account that owns the theme's repository. A pull request is opened for a maintainer to merge, and the theme leaves the marketplace with the next catalog build. Copies people have installed stay as they are, and you can submit the theme again whenever you like.
+
 ## Install, update, and remove
 
 Every theme page has an install command with the theme's repository address:

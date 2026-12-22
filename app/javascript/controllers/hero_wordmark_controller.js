@@ -449,7 +449,7 @@ function setupHeroWordmark(frame, canvas) {
     needsRedraw = sweepActive || pointerActive;
   };
 
-  frame.addEventListener("pointermove", (event) => {
+  const onPointerMove = (event) => {
     if (event.pointerType !== "mouse" || reducedMotion) return;
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
@@ -457,19 +457,21 @@ function setupHeroWordmark(frame, canvas) {
     pointerRow = ((event.clientY - bounds.top) / bounds.height) * rows;
     pointerActive = true;
     needsRedraw = true;
-  });
-
-  frame.addEventListener("pointerleave", () => {
+  };
+  const onPointerLeave = () => {
     pointerActive = false;
     needsRedraw = true;
-  });
-
-  frame.addEventListener("click", () => {
+  };
+  const onClick = () => {
     if (reducedMotion) return;
     activeEffect = pickEffect();
     effectStartedAt = performance.now();
     needsRedraw = true;
-  });
+  };
+
+  frame.addEventListener("pointermove", onPointerMove);
+  frame.addEventListener("pointerleave", onPointerLeave);
+  frame.addEventListener("click", onClick);
 
   // The theme toggle flips the `dark` class on <html>.
   const themeObserver = new MutationObserver(() => {
@@ -488,6 +490,9 @@ function setupHeroWordmark(frame, canvas) {
   }
 
   return () => {
+    frame.removeEventListener("pointermove", onPointerMove);
+    frame.removeEventListener("pointerleave", onPointerLeave);
+    frame.removeEventListener("click", onClick);
     themeObserver.disconnect();
     stopAnimation();
   };

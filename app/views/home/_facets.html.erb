@@ -42,12 +42,13 @@
   <%= ui_button "Surprise me", href: random_theme_path, variant: :ghost, size: :sm, class: "text-muted-foreground", rel: "nofollow",
         data: { turbo_frame: "_top", turbo_prefetch: "false" } %>
   <% if query.color %>
-    <span class="text-xs text-muted-foreground">Closest color first</span>
+    <span class="text-xs text-muted-foreground"><%= query.color_fallback? ? "No exact match — showing closest palettes" : "Closest color first" %></span>
   <% else %>
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
       <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
       <%= f.select :sort, options_for_select(ThemeQuery::SORTS.to_a.map { |k, v| [ v, k ] }, query.sort), {},
-            id: nil, "aria-label": "Sort by", onchange: "this.form.requestSubmit()", data: { key: "sort" },
+            id: nil, "aria-label": "Sort by",
+            data: { key: "sort", controller: "auto-submit", action: "change->auto-submit#submit" },
             class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
     <% end %>
   <% end %>
@@ -73,8 +74,9 @@
         <span class="size-2.5 rounded-full"
               style="background: <%= query.color || "conic-gradient(#f7768e, #e0af68, #9ece6a, #2ac3de, #7aa2f7, #bb9af7, #f7768e)" %>"></span>
         <%= query.color || "Other" %>
-        <%= f.color_field :color, value: query.color || "#7aa2f7", id: nil, "aria-label": "Find themes with a color", data: { key: "color" },
-              class: "absolute inset-0 size-full cursor-pointer opacity-0", onchange: "this.form.requestSubmit()" %>
+        <%= f.color_field :color, value: query.color || "#7aa2f7", id: nil, "aria-label": "Find themes with a color",
+              data: { key: "color", controller: "auto-submit", action: "change->auto-submit#submit" },
+              class: "absolute inset-0 size-full cursor-pointer opacity-0" %>
       </label>
     <% end %>
     <% if query.color %>

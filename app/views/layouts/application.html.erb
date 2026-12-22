@@ -10,6 +10,9 @@
     <meta name="view-transition" content="same-origin">
     <%= yield :head %>
     <%= csp_meta_tag %>
+    <% if Rails.configuration.x.cdn_base_url.present? %>
+      <link rel="preconnect" href="<%= Rails.configuration.x.cdn_base_url %>" crossorigin>
+    <% end %>
     <link rel="icon" href="/brand/omarchy-logo.svg" type="image/svg+xml">
     <%# Apply the saved color mode before first paint (mode-watcher equivalent). Default: dark. %>
     <script>

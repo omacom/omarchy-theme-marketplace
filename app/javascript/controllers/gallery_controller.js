@@ -48,7 +48,9 @@ export default class extends Controller {
     event.preventDefault()
     const link = event.currentTarget
     if (link.getAttribute("aria-busy") === "true") return
+    const originalLabel = link.textContent
     link.setAttribute("aria-busy", "true")
+    link.textContent = "Loading…"
 
     try {
       const response = await fetch(link.href, { headers: { "X-Gallery-Append": "1", Accept: "text/html" } })
@@ -67,6 +69,8 @@ export default class extends Controller {
       firstNew?.querySelector("a")?.focus({ preventScroll: true })
       if (this.hasShownTarget) this.announce(this.shownTarget.textContent.trim())
     } catch {
+      link.removeAttribute("aria-busy")
+      link.textContent = originalLabel
       // The address is a real page with the same themes: go there instead.
       window.location.href = link.href
     }

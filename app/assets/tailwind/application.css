@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import './tw-animate.css';
 
 /* Fonts (vendored from @fontsource-variable, latin + latin-ext subsets) */
 @font-face {
@@ -65,20 +64,6 @@
 }
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
-
-/* shadcn-svelte state variants (used by the sheet/dialog animations) */
-@custom-variant data-open {
-	&:where([data-state='open']),
-	&:where([data-open]:not([data-open='false'])) {
-		@slot;
-	}
-}
-@custom-variant data-closed {
-	&:where([data-state='closed']),
-	&:where([data-closed]:not([data-closed='false'])) {
-		@slot;
-	}
-}
 
 :root {
 	/* Neutral UI (Tailwind neutral scale), green as the only accent */

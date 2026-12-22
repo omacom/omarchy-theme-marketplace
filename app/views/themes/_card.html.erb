@@ -1,6 +1,7 @@
-<%# locals: theme, and optionally sizes (the image's `sizes`, when the card is not in the gallery grid) %>
+<%# locals: theme, and optionally sizes (the image's `sizes`, when the card is not in the gallery grid), eager %>
 <%# The gallery grid is 1 / 2 / 3 columns (sm, lg) inside max-w-6xl with px-4 / px-6 and gap-5. %>
-<% sizes = local_assigns[:sizes] || "(min-width: 1152px) 355px, (min-width: 1024px) calc((100vw - 88px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)" %>
+<% sizes = local_assigns[:sizes] || "(min-width: 1152px) 355px, (min-width: 1024px) calc((100vw - 88px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)"
+   eager = local_assigns[:eager] == true %>
 <%# data-theme-*: what theme_list_controller.js reads to remember the list a theme was opened from. %>
 <%= ui_card class: "h-full pt-0", data: { theme_slug: theme.slug, theme_name: theme.name } do %>
   <a href="<%= theme_path(theme) %>" class="group relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-turbo-frame="_top">
@@ -9,7 +10,8 @@
     <% end %>
     <span class="block overflow-hidden">
       <%= image_tag theme.image, srcset: { theme.thumb => "480w", theme.image => "1200w" }, sizes: sizes,
-            alt: "#{theme.name} theme preview", loading: "lazy", width: 1200, height: 675,
+            alt: "#{theme.name} theme preview", loading: (eager ? "eager" : "lazy"), decoding: (eager ? nil : "async"),
+            fetchpriority: (eager ? "high" : nil), width: 1200, height: 675,
             style: "background-color: #{theme.placeholder}",
             class: "aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105" %>
     </span>
@@ -17,7 +19,7 @@
   <%= ui_card_content class: "flex items-center justify-between gap-3" do %>
     <div class="min-w-0">
       <a href="<%= theme_path(theme) %>" class="block truncate text-sm font-medium transition-colors hover:text-primary" data-turbo-frame="_top"><%= theme.name %></a>
-      <p class="truncate text-[13px] text-muted-foreground">by <%= theme.artist_login %></p>
+      <p class="truncate text-[13px] text-muted-foreground">by <%= link_to theme.artist_login, artist_path(theme.artist_login), class: "hover:text-foreground", data: { turbo_frame: "_top" } %></p>
     </div>
     <div class="flex h-7 shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground">
       <% if theme.light? || theme.dark? %>

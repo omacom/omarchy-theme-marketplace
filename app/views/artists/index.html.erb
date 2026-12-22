@@ -5,7 +5,7 @@
 <% end %>
 <%# list-filter: typing narrows the list in place (list_filter_controller.js); every artist is on
     the page, so there is nothing to fetch. %>
-<section class="border-b border-border" data-controller="list-filter">
+<section class="border-b border-border" data-controller="list-filter" data-action="keydown@window->list-filter#shortcut">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <nav aria-label="Breadcrumb" class="text-[13px] text-muted-foreground">
       <a href="<%= root_path(anchor: "themes") %>" class="hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-1.5">Themes</a>
@@ -23,7 +23,7 @@
         <%= form_with url: artists_path, method: :get, class: "flex items-center gap-2", data: { turbo_action: "advance" } do |f| %>
           <%= f.label :sort, "Sort by", class: "sr-only", for: "artists-sort" %>
           <%= f.select :sort, options_for_select(ArtistsController::SORTS.to_a.map { |k, v| [ v, k ] }, @sort), {},
-                id: "artists-sort", onchange: "this.form.requestSubmit()",
+                id: "artists-sort", data: { controller: "auto-submit", action: "change->auto-submit#submit" },
                 class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
         <% end %>
       </div>

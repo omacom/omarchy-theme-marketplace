@@ -32,7 +32,7 @@
           <%= form_with url: artist_path(@login), method: :get, class: "contents", data: { turbo_action: "advance" } do |f| %>
             <%= f.label :sort, "Sort by", class: "sr-only", for: "artist-sort" %>
             <%= f.select :sort, options_for_select(ArtistsController::THEME_SORTS.to_a.map { |k, v| [ v, k ] }, @sort), {},
-                  id: "artist-sort", onchange: "this.form.requestSubmit()",
+                  id: "artist-sort", data: { controller: "auto-submit", action: "change->auto-submit#submit" },
                   class: button_class(variant: :outline, size: :sm, class: "h-8 py-0 pr-8 pl-2.5 text-xs leading-none") %>
           <% end %>
         <% end %>

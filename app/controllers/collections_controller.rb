@@ -10,6 +10,6 @@ class CollectionsController < ApplicationController
 
   def show
     @collection = catalog.find_collection(params[:slug]) || raise(NotFound, "No collection #{params[:slug].inspect}")
-    return unless set_public_cache(extra_etag: [ "collection", @collection.slug ])
+    set_public_cache(extra_etag: [ "collection", @collection.slug ])
   end
 end

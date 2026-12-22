@@ -8,6 +8,8 @@ class ThemesController < ApplicationController
 
   def show
     @theme = catalog.find!(params[:slug])
+    return unless set_public_cache(extra_etag: [ "theme", @theme.slug, @theme.commit ])
+
     @more_by_artist = catalog.by_artist(@theme.artist_login).reject { |t| t.slug == @theme.slug }.first(3)
     @similar = catalog.similar_to(@theme, limit: 9) # three views of the carousel
   end

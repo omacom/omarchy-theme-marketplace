@@ -2,8 +2,12 @@
 <% content_for :head do %>
   <%= render "shared/social_meta", url: root_url %>
 <% end %>
-<%= render "home/hero" %>
-<%= render "home/featured" %>
+<% unless turbo_frame_request? %>
+  <%= render "home/hero" %>
+  <%= render "home/featured" %>
+<% end %>
 <%= render "home/gallery", query: @query %>
-<%= render "home/plugin" %>
-<%= render "home/stats", stats: @stats, top_artists: @top_artists %>
+<% unless turbo_frame_request? %>
+  <%= render "home/plugin" %>
+  <%= render "home/stats", stats: @stats, top_artists: @top_artists %>
+<% end %>

@@ -18,7 +18,7 @@ Rails app for **themes.omarchy.org**, the community theme marketplace for Omarch
 
 ## Stack
 
-Rails 8.1 (Ruby 3.4, via mise), Propshaft + importmap, Turbo/Stimulus, `tailwindcss-rails` (Tailwind v4 standalone; `bin/dev` runs the watcher), Kamal to a Digital Ocean droplet, kramdown for the guide page. No database and no Solid adapters. The catalog is not in `Rails.cache`: each process keeps the built `Catalog` in memory (see below); `:memory_store` is configured but unused. Gem pins that matter: `json < 3` (3.x breaks cookie decoding), `dotenv-rails` in dev/test loads `.env`.
+Rails 8.1 (Ruby 3.4, via mise), Propshaft + importmap, Turbo/Stimulus, `tailwindcss-rails` (Tailwind v4 standalone; `bin/dev` runs the watcher), Cloudflare Workers + Containers (`worker/`, auto-deployed on push to `master`; `config/deploy.yml` holds legacy Kamal config), kramdown for the guide page. No database and no Solid adapters. The catalog is not in `Rails.cache`: each process keeps the built `Catalog` in memory (see below); `:memory_store` is configured but unused. Gem pins that matter: `json < 3` (3.x breaks cookie decoding), `dotenv-rails` in dev/test loads `.env`.
 
 ## How data flows
 

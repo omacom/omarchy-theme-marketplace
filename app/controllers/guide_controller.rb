@@ -20,10 +20,22 @@ class GuideController < ApplicationController
     @page = PAGES.keys.find { |page| page == (params[:page].presence || "index") }
     raise NotFound, "No guide page #{params[:page]}" unless @page
     @title = PAGES.fetch(@page)
-    @html = render_markdown(FILES.fetch(@page).read)
+    return unless set_public_cache(max_age: 600, swr: 3600, extra_etag: [ "guide", @page ])
+
+    @html = rendered_page(@page)
   end
 
   private
+
+  def rendered_page(page)
+    return render_markdown(FILES.fetch(page).read) if Rails.env.development?
+
+    self.class.rendered_cache[page] ||= render_markdown(FILES.fetch(page).read).freeze
+  end
+
+  def self.rendered_cache
+    @rendered_cache ||= {}
+  end
 
   def render_markdown(source)
     html = Kramdown::Document.new(source, input: "GFM", syntax_highlighter: nil, hard_wrap: false).to_html

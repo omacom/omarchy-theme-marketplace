@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ContainerRunner, prepareRequest } from "./runtime.mjs";
+import { ContainerRunner, buildEdgeCacheKey, fetchWithEdgeCache, prepareRequest } from "./runtime.mjs";
 
 const dockerignoreLines = new Set(
   readFileSync(new URL("../.dockerignore", import.meta.url), "utf8").split(/\r?\n/),
@@ -175,4 +175,54 @@ test("Docker build context excludes Worker wrapper files and local dev secrets",
   for (const entry of ["/.dev.vars*", "/worker"]) {
     assert.ok(dockerignoreLines.has(entry), `missing exact line ${entry} in .dockerignore`);
   }
+});
+
+test("buildEdgeCacheKey separates Turbo-Frame and X-Gallery-Append variants", () => {
+  const full = buildEdgeCacheKey(new Request("https://themes.omarchy.org/?q=nord"));
+  const frame = buildEdgeCacheKey(new Request("https://themes.omarchy.org/?q=nord", {
+    headers: { "turbo-frame": "gallery" },
+  }));
+  const append = buildEdgeCacheKey(new Request("https://themes.omarchy.org/?q=nord", {
+    headers: { "x-gallery-append": "1" },
+  }));
+  assert.notEqual(full.url, frame.url);
+  assert.notEqual(full.url, append.url);
+  assert.notEqual(frame.url, append.url);
+});
+
+test("fetchWithEdgeCache caches public 200 responses and bypasses /random and /up", async () => {
+  /** @type {Map<string, Response>} */
+  const store = new Map();
+  let originCalls = 0;
+  const cache = {
+    async match(req) {
+      return store.get(req.url)?.clone();
+    },
+    async put(req, res) {
+      store.set(req.url, res);
+    },
+  };
+  /** @type {Promise<unknown>[]} */
+  const pending = [];
+  const waitUntil = (p) => pending.push(p);
+  const origin = async () => {
+    originCalls++;
+    return new Response("hello", {
+      status: 200,
+      headers: { "cache-control": "public, max-age=300" },
+    });
+  };
+
+  const r1 = await fetchWithEdgeCache(new Request("https://themes.omarchy.org/"), origin, cache, waitUntil);
+  assert.equal(await r1.text(), "hello");
+  await Promise.all(pending);
+  assert.equal(originCalls, 1);
+
+  const r2 = await fetchWithEdgeCache(new Request("https://themes.omarchy.org/"), origin, cache, waitUntil);
+  assert.equal(await r2.text(), "hello");
+  assert.equal(originCalls, 1);
+
+  await fetchWithEdgeCache(new Request("https://themes.omarchy.org/random"), origin, cache, waitUntil);
+  await fetchWithEdgeCache(new Request("https://themes.omarchy.org/up"), origin, cache, waitUntil);
+  assert.equal(originCalls, 3);
 });

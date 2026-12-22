@@ -4,6 +4,57 @@ const STRIPPED_HEADERS = [
   "x-forwarded-ssl",
 ];
 
+const BYPASS_CACHE_PATHS = new Set(["/random", "/up"]);
+
+/** @param {Request} request */
+export function buildEdgeCacheKey(request) {
+  const url = new URL(request.url);
+  const frame = request.headers.get("turbo-frame");
+  const append = request.headers.get("x-gallery-append");
+  if (frame) url.searchParams.set("__edge_tf", frame);
+  if (append) url.searchParams.set("__edge_ga", append);
+  return new Request(url.toString(), { method: "GET" });
+}
+
+/** @param {Request} request */
+export function shouldBypassEdgeCache(request) {
+  if (request.method !== "GET" && request.method !== "HEAD") return true;
+  const { pathname } = new URL(request.url);
+  return BYPASS_CACHE_PATHS.has(pathname);
+}
+
+/** @param {Response} response */
+export function isCacheableResponse(response) {
+  if (response.status !== 200) return false;
+  const cc = (response.headers.get("cache-control") || "").toLowerCase();
+  if (!cc || cc.includes("no-store") || cc.includes("private")) return false;
+  return cc.includes("public");
+}
+
+/**
+ * Edge-cache GET/HEAD responses in Cloudflare's cache API while keeping Turbo-Frame and
+ * X-Gallery-Append variants distinct and bypassing /random and /up.
+ * @param {Request} request
+ * @param {() => Promise<Response>} originFetch
+ * @param {{ match(req: Request): Promise<Response | undefined>; put(req: Request, res: Response): Promise<void> }} cache
+ * @param {(promise: Promise<unknown>) => void} waitUntil
+ */
+export async function fetchWithEdgeCache(request, originFetch, cache, waitUntil) {
+  if (shouldBypassEdgeCache(request)) {
+    return originFetch();
+  }
+  const cacheKey = buildEdgeCacheKey(request);
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  const response = await originFetch();
+  if (isCacheableResponse(response)) {
+    waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
 /** @param {Request} request */
 export function prepareRequest(request) {
   const url = new URL(request.url);

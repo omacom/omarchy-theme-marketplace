@@ -17,7 +17,7 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9" do
   page.(collections_url, built) if catalog.collections.any?
   catalog.collections.each { |collection| page.(collection_url(collection), built) }
   catalog.themes.each { |theme| page.(theme_url(theme), theme.pushed_at || built) }
-  catalog.artists.each do |login|
-    page.(artist_url(login), catalog.by_artist(login).filter_map(&:pushed_at).max || built)
+  catalog.artist_stats.each do |artist|
+    page.(artist_url(artist[:login]), artist[:latest_pushed_at] || built)
   end
 end

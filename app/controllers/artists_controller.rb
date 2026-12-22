@@ -7,6 +7,8 @@ class ArtistsController < ApplicationController
 
   def index
     @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "themes"
+    return unless set_public_cache(extra_etag: [ "artists", @sort ])
+
     @artists = case @sort
     when "stars" then catalog.artist_stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }
     when "new" then catalog.artist_stats.sort_by { |a| [ -(a[:latest]&.jd || 0), a[:login].downcase ] }
@@ -25,11 +27,9 @@ class ArtistsController < ApplicationController
     return redirect_to artist_path(@login, sort: params[:sort].presence), status: :moved_permanently if params[:login] != @login
 
     @sort = THEME_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : ThemeQuery::DEFAULT_SORT
-    @themes = case @sort
-    when "stars" then themes.sort_by { |t| [ -t.stars, t.name.downcase ] }
-    when "name" then themes.sort_by { |t| t.name.downcase }
-    else themes.sort_by { |t| [ -(t.added_at&.jd || 0), t.name.downcase ] }
-    end
+    return unless set_public_cache(extra_etag: [ "artist", @login, @sort ])
+
+    @themes = ThemeQuery.sort_themes(themes, @sort)
     @stars = themes.sum(&:stars)
     @artist_url = themes.first.artist_url
   end

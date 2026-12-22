@@ -14,8 +14,6 @@ require "net/http"
 # A screenshot or avatar that can't be fetched is drawn without (a palette panel, an initial), and
 # `complete?` turns false so the caller can avoid keeping that card for long.
 class OgImage
-  include PaletteHelper # the contrast nudge theme pages use for their accent
-
   # Bump to change every cache key when the design changes.
   VERSION = 2
 
@@ -123,10 +121,12 @@ class OgImage
     colors = SITE_COLORS
     shown = self.class.card_themes(themes)
     stars = themes.sum(&:stars)
+    avatar_url = "https://github.com/#{ERB::Util.url_encode(login)}.png?size=#{104 * 2}"
+    prefetched = prefetch_urls([ avatar_url, *shown.filter_map(&:image) ])
     layers = []
 
     layers << [ brand(colors[:accent], colors[:foreground]), MARGIN, BRAND_Y ]
-    layers << [ avatar(login, 104, colors), MARGIN, SHOT_Y ]
+    layers << [ avatar(login, 104, colors, prefetched: prefetched), MARGIN, SHOT_Y ]
     name = fit_text(login, color: colors[:foreground], max: 56, min: 26, width: TEXT_WIDTH, height: 150)
     layers << [ name, MARGIN, SHOT_Y + 104 + 20 ]
     stats = [ "#{themes.size} #{"theme".pluralize(themes.size)}" ]
@@ -134,7 +134,7 @@ class OgImage
     stats_line = text(stats.join(" · "), size: 22, color: colors[:muted], width: TEXT_WIDTH)
     layers << [ stats_line, MARGIN, SHOT_Y + SHOT_HEIGHT - stats_line.height ]
 
-    layers.concat(fanned_shots(shown, colors))
+    layers.concat(fanned_shots(shown, colors, prefetched: prefetched))
     layers << [ bar(colors[:accent]), 0, HEIGHT - 8 ]
 
     render(colors[:background], layers)
@@ -143,6 +143,8 @@ class OgImage
   # A collection: its title in the site's mono caps, and its first three themes as a cascade.
   def collection_card(collection)
     colors = SITE_COLORS
+    shown = collection.themes.first(3)
+    prefetched = prefetch_urls(shown.filter_map(&:image))
     layers = []
 
     layers << [ brand(colors[:accent], colors[:foreground]), MARGIN, BRAND_Y ]
@@ -153,7 +155,7 @@ class OgImage
     count = text("#{collection.size} #{"theme".pluralize(collection.size)}", size: 22, color: colors[:muted], width: TEXT_WIDTH)
     layers << [ count, MARGIN, SHOT_Y + SHOT_HEIGHT - count.height ]
 
-    layers.concat(fanned_shots(collection.themes.first(3), colors))
+    layers.concat(fanned_shots(shown, colors, prefetched: prefetched))
     layers << [ bar(colors[:accent]), 0, HEIGHT - 8 ]
 
     render(colors[:background], layers)
@@ -172,9 +174,9 @@ class OgImage
   # the card's background: what PaletteHelper#theme_primary_style does for the theme's page.
   def legible_accent(accent, background)
     accent = Color.normalize(accent) or return
-    bg = rgb_from_hex(background)
-    towards = contrast(bg, [ 255, 255, 255 ]) >= contrast(bg, [ 0, 0, 0 ]) ? [ 255, 255, 255 ] : [ 0, 0, 0 ]
-    hex_from_rgb(ensure_contrast(rgb_from_hex(accent), bg, towards))
+    bg = Color.rgb_from_hex(background)
+    towards = Color.contrast(bg, [ 255, 255, 255 ]) >= Color.contrast(bg, [ 0, 0, 0 ]) ? [ 255, 255, 255 ] : [ 0, 0, 0 ]
+    Color.hex_from_rgb(Color.ensure_contrast(Color.rgb_from_hex(accent), bg, towards))
   end
 
   # The site header's lockup: the Omarchy wordmark in the primary color, then the label in mono caps.
@@ -196,10 +198,25 @@ class OgImage
     Vips::Image.text(markup, font: "JetBrains Mono Bold #{size}", rgba: true)
   end
 
+  # Fetch multiple remote image URLs concurrently so artist/collection cards don't serialize timeouts.
+  def prefetch_urls(urls)
+    unique = urls.compact.uniq
+    return {} if unique.empty?
+
+    threads = unique.index_with do |url|
+      Thread.new { fetcher.call(url) }
+    end
+    threads.transform_values do |thread|
+      thread.value
+    rescue StandardError
+      nil
+    end
+  end
+
   # One theme screenshot: drop shadow, the picture with rounded corners, and a hairline border.
-  def framed_shot(theme, width, x, y, colors)
+  def framed_shot(theme, width, x, y, colors, prefetched: nil)
     height = width * 9 / 16
-    picture = screenshot(theme, width, height) || palette_panel(theme, width, height)
+    picture = screenshot(theme, width, height, prefetched: prefetched) || palette_panel(theme, width, height)
     shadow_layer, pad = shadow(width, height)
     [ [ shadow_layer, x - pad, y - pad + 14 ],
       [ rounded(picture, RADIUS), x, y ],
@@ -207,8 +224,8 @@ class OgImage
   end
 
   # An artist's themes as a cascade: the first is in front, lowest and furthest left.
-  def fanned_shots(themes, colors)
-    return framed_shot(themes.first, SHOT_WIDTH, SHOT_X, SHOT_Y, colors) if themes.size == 1
+  def fanned_shots(themes, colors, prefetched: nil)
+    return framed_shot(themes.first, SHOT_WIDTH, SHOT_X, SHOT_Y, colors, prefetched: prefetched) if themes.size == 1
 
     width = 600
     height = width * 9 / 16
@@ -218,12 +235,14 @@ class OgImage
     steps = themes.size - 1
     top = (HEIGHT - (height + steps * dy)) / 2
     themes.each_with_index.reverse_each.flat_map do |theme, i|
-      framed_shot(theme, width, right - width - (steps - i) * dx, top + (steps - i) * dy, colors)
+      framed_shot(theme, width, right - width - (steps - i) * dx, top + (steps - i) * dy, colors, prefetched: prefetched)
     end
   end
 
-  def screenshot(theme, width, height)
-    bytes = theme.image && fetcher.call(theme.image)
+  def screenshot(theme, width, height, prefetched: nil)
+    bytes = if theme.image
+      prefetched ? prefetched[theme.image] : fetcher.call(theme.image)
+    end
     return incomplete unless bytes
 
     thumbnail(bytes, width, height) || incomplete
@@ -242,8 +261,9 @@ class OgImage
     srgb(svg(width, height, rects.join))
   end
 
-  def avatar(login, size, colors)
-    bytes = fetcher.call("https://github.com/#{ERB::Util.url_encode(login)}.png?size=#{size * 2}")
+  def avatar(login, size, colors, prefetched: nil)
+    url = "https://github.com/#{ERB::Util.url_encode(login)}.png?size=#{size * 2}"
+    bytes = prefetched ? prefetched[url] : fetcher.call(url)
     picture = bytes && thumbnail(bytes, size, size)
     picture ? circle(picture, size) : initial_disc(login, size, colors)
   rescue Vips::Error
@@ -347,7 +367,7 @@ class OgImage
     card.cast(:uchar).jpegsave_buffer(Q: 88, optimize_coding: true, keep: :none)
   end
 
-  def rgb(hex) = hex.delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+  def rgb(hex) = Color.rgb_from_hex(hex)
 
   def mix(a, b, amount)
     a, b = rgb(a), rgb(b)

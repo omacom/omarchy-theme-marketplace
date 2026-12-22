@@ -62,14 +62,17 @@ class Catalog
     end
 
     # nil when the fetch failed, :not_modified when the CDN says the catalog is unchanged.
-    def fetch_remote
-      uri = URI(url)
+    def fetch_remote(target_url = url, redirects: 3)
+      uri = URI(target_url)
       headers = { "Accept" => "application/json", "User-Agent" => "omarchy-themes-site" }
-      headers["If-None-Match"] = @etag if @etag && @last_fetched
+      headers["If-None-Match"] = @etag if @etag && @last_fetched && target_url == url
       res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
         http.get(uri.request_uri, headers)
       end
       return :not_modified if res.is_a?(Net::HTTPNotModified)
+      if res.is_a?(Net::HTTPRedirection) && res["location"].present? && redirects.positive?
+        return fetch_remote(URI.join(target_url, res["location"]).to_s, redirects: redirects - 1)
+      end
       raise Error, "catalog fetch failed: HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
       data = JSON.parse(res.body)
       @etag = res["ETag"]
@@ -108,7 +111,7 @@ class Catalog
     end
 
     def unchanged?(data)
-      @last_fetched&.generated_at.present? && data["generated_at"] &&
+      @last_fetched&.generated_at.present? && data["generated_at"].present? &&
         @last_fetched.generated_at == Time.iso8601(data["generated_at"])
     end
   end
@@ -121,7 +124,7 @@ class Catalog
   # catalog is shared by every request until the next one replaces it.
   def initialize(data)
     @schema_version = data["schema_version"]
-    @generated_at = data["generated_at"] && Time.iso8601(data["generated_at"])
+    @generated_at = data["generated_at"].present? ? Time.iso8601(data["generated_at"]) : nil
     @themes = data.fetch("themes", []).map { |t| Theme.new(t) }.freeze
     @by_slug = @themes.index_by(&:slug).freeze
     @by_artist = @themes.group_by { |t| t.artist_login.to_s.downcase }.transform_values(&:freeze).freeze
@@ -130,6 +133,7 @@ class Catalog
     @dark = @themes.select(&:dark?).freeze
     @light = @themes.select(&:light?).freeze
     @collections = build_collections(data.fetch("collections", [])).freeze
+    @collections_by_slug = @collections.index_by(&:slug).freeze
   end
 
   attr_reader :themes, :artists, :artist_stats, :dark, :light, :collections
@@ -138,16 +142,18 @@ class Catalog
   def find(slug) = @by_slug[slug]
   def find!(slug) = find(slug) || raise(NotFound, "No theme #{slug.inspect}")
   def by_artist(login) = @by_artist.fetch(login.to_s.downcase, [])
-  def new_themes = @themes.select(&:new?)
-  def find_collection(slug) = @collections.find { |c| c.slug == slug }
+  def find_collection(slug) = @collections_by_slug[slug]
   # The collections that take turns at the top of the home page on `date`, in the curators' order.
   # Asked per request: the catalog outlives midnight.
   def home_collections(date = Date.current) = @collections.select { |c| c.on_home?(date) }
 
-  # The themes whose palettes look most like `theme`'s. Worked out per request rather than for
-  # every pair up front, which would grow with the square of the catalog.
+  # The themes whose palettes look most like `theme`'s. Top slugs are cached per catalog generation.
   def similar_to(theme, limit: 3)
-    @themes.reject { |t| t.equal?(theme) }.min_by(limit) { |t| theme.palette_distance(t) }
+    cache_key = [ "similar_to", @generated_at&.to_i, theme.slug, limit ]
+    slugs = Rails.cache.fetch(cache_key, expires_in: 1.hour) do
+      @themes.reject { |t| t.equal?(theme) }.min_by(limit) { |t| theme.palette_distance(t) }.map(&:slug)
+    end
+    slugs.filter_map { |s| @by_slug[s] }
   end
 
   private
@@ -168,7 +174,7 @@ class Catalog
   def rank_artists
     @themes.group_by(&:artist_login).map { |login, themes|
       { login: login, url: themes.first.artist_url, count: themes.size, stars: themes.sum(&:stars),
-        latest: themes.filter_map(&:added_at).max }
+        latest: themes.filter_map(&:added_at).max, latest_pushed_at: themes.filter_map(&:pushed_at).max }
     }.sort_by { |a| [ -a[:count], -a[:stars], a[:login].downcase ] }
       .each_with_index.map { |a, i| a.merge(rank: i + 1).freeze }
   end

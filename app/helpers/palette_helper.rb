@@ -57,47 +57,13 @@ module PaletteHelper
     accent = theme.colors["accent"].to_s
     return nil unless HEX.match?(accent)
 
-    rgb = rgb_from_hex(accent)
-    light = ensure_contrast(rgb, LIGHT_BG, [ 0, 0, 0 ])
-    dark = ensure_contrast(rgb, DARK_BG, [ 255, 255, 255 ])
+    rgb = Color.rgb_from_hex(accent)
+    light = Color.ensure_contrast(rgb, LIGHT_BG, [ 0, 0, 0 ], min_contrast: MIN_CONTRAST)
+    dark = Color.ensure_contrast(rgb, DARK_BG, [ 255, 255, 255 ], min_contrast: MIN_CONTRAST)
     [
-      "--primary: light-dark(#{hex_from_rgb(light)}, #{hex_from_rgb(dark)})",
-      "--primary-foreground: light-dark(#{on_color(light)}, #{on_color(dark)})",
-      "--ring: light-dark(#{hex_from_rgb(light)}, #{hex_from_rgb(dark)})"
+      "--primary: light-dark(#{Color.hex_from_rgb(light)}, #{Color.hex_from_rgb(dark)})",
+      "--primary-foreground: light-dark(#{Color.on_color(light)}, #{Color.on_color(dark)})",
+      "--ring: light-dark(#{Color.hex_from_rgb(light)}, #{Color.hex_from_rgb(dark)})"
     ].join("; ")
   end
-
-  private
-
-  def rgb_from_hex(hex)
-    digits = hex.delete("#")
-    digits = digits.chars.map { |c| c * 2 }.join if digits.size <= 4
-    digits[0, 6].scan(/../).map(&:hex)
-  end
-
-  def hex_from_rgb(rgb) = "#" + rgb.map { |c| c.round.clamp(0, 255).to_s(16).rjust(2, "0") }.join
-
-  def luminance(rgb)
-    r, g, b = rgb.map { |c|
-      c /= 255.0
-      c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4
-    }
-    0.2126 * r + 0.7152 * g + 0.0722 * b
-  end
-
-  def contrast(a, b)
-    la, lb = luminance(a), luminance(b)
-    la, lb = lb, la if lb > la
-    (la + 0.05) / (lb + 0.05)
-  end
-
-  def ensure_contrast(rgb, background, towards)
-    (0..20).each do |i|
-      mixed = rgb.zip(towards).map { |c, t| c + (t - c) * i / 20.0 }
-      return mixed if contrast(mixed, background) >= MIN_CONTRAST
-    end
-    towards
-  end
-
-  def on_color(rgb) = contrast(rgb, [ 255, 255, 255 ]) >= contrast(rgb, [ 10, 10, 10 ]) ? "#fafafa" : "#0a0a0a"
 end

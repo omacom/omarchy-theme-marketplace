@@ -27,10 +27,24 @@ class ThemeQuery
 
   attr_reader :catalog, :mode, :hue, :query, :sort, :page, :color
 
+  def self.sort_themes(themes, sort)
+    case sort
+    when "stars" then themes.sort_by { |t| [ -t.stars, t.name_downcase ] }
+    when "name" then themes.sort_by(&:name_downcase)
+    else themes.sort_by { |t| [ -(t.added_at&.jd || 0), t.name_downcase ] }
+    end
+  end
+
   def initialize(catalog, params)
     @catalog = catalog
     @query = params[:q].to_s.strip
     @color = Color.normalize(params[:color])
+    @color_from_query = false
+    if @color.nil? && (hex = Color.parse_search_hex(@query))
+      @color = hex
+      @color_from_query = true
+    end
+    @color_fallback = false
     legacy = params[:filter].to_s
     @mode = [ params[:mode].to_s, legacy ].find { |v| MODES.key?(v) }
     # A picked color replaces the hue buckets: both answer "which color?".
@@ -41,15 +55,15 @@ class ThemeQuery
   end
 
   def video? = @video
+  def color_from_query? = @color_from_query
+  def color_fallback? = results && @color_fallback
 
   # Whether anything narrows the catalog (sorting does not).
   def filtered? = mode.present? || hue.present? || color.present? || video? || query.present?
 
   def results
-    @results ||= begin
-      themes = narrow(searched, mode:, hue:, video: video?)
-      color ? by_color(themes) : sort_themes(themes)
-    end
+    compute!
+    @results
   end
 
   def total = results.size
@@ -68,36 +82,74 @@ class ThemeQuery
   # How many themes each mode / hue / video chip would show with the other filters as they are.
   # No counts while a color is picked: those results are "the closest", not a fixed set.
   def mode_counts
-    @mode_counts ||= color ? {} : narrow(searched, hue:, video: video?).map(&:mode).tally
+    compute!
+    @mode_counts
   end
 
   def hue_counts
-    @hue_counts ||= color ? {} : narrow(searched, mode:, video: video?).map(&:hue).tally
+    compute!
+    @hue_counts
   end
 
   def video_count
-    @video_count ||= (narrow(searched, mode:, hue:).count(&:video?) unless color)
+    compute!
+    @video_count
   end
 
   # URL params for a link that keeps the current state and changes some keys.
   def params_for(**changes)
-    base = { mode: mode, hue: hue, video: ("1" if video?), q: query.presence, color: color,
+    base = { mode: mode, hue: hue, video: ("1" if video?), q: query.presence,
+             color: (@color unless @color_from_query),
              sort: (sort unless sort == DEFAULT_SORT), page: nil }
     base.merge(changes).compact
   end
 
   private
 
+  # Single pass over `searched` to compute matching themes and all facet counts together.
+  def compute!
+    return if @computed
+
+    @computed = true
+    base = searched
+    if color
+      themes = narrow(base, mode:, hue:, video: video?)
+      @results = by_color(themes)
+      @mode_counts = {}
+      @hue_counts = {}
+      @video_count = nil
+      return
+    end
+
+    filtered = []
+    mode_counts = Hash.new(0)
+    hue_counts = Hash.new(0)
+    video_count = 0
+
+    base.each do |t|
+      m_ok = !mode || t.mode == mode
+      h_ok = !hue || t.hue == hue
+      v_ok = !video? || t.video?
+
+      mode_counts[t.mode] += 1 if h_ok && v_ok
+      hue_counts[t.hue] += 1 if m_ok && v_ok
+      video_count += 1 if m_ok && h_ok && t.video?
+      filtered << t if m_ok && h_ok && v_ok
+    end
+
+    @results = self.class.sort_themes(filtered, sort)
+    @mode_counts = mode_counts
+    @hue_counts = hue_counts
+    @video_count = video_count
+  end
+
   # The themes the search text leaves, before mode and hue.
   def searched
     @searched ||= begin
       themes = catalog.themes
-      if query.present?
+      if query.present? && !@color_from_query
         q = query.downcase
-        themes = themes.select do |t|
-          t.name.downcase.include?(q) || t.artist_login.to_s.downcase.include?(q) ||
-            t.tags.any? { |tag| tag.include?(q) } || t.description.to_s.downcase.include?(q)
-        end
+        themes = themes.select { |t| t.search_haystack.include?(q) }
       end
       themes
     end
@@ -115,15 +167,12 @@ class ThemeQuery
     target = Color.oklab(color)
     scored = themes.map { |t| [ t.color_distance(target), t ] }.sort_by(&:first)
     matching = scored.take_while { |distance, _| distance <= COLOR_MATCH }
-    matching = scored.first(COLOR_MIN_RESULTS) if matching.size < COLOR_MIN_RESULTS
-    matching.map(&:last)
-  end
-
-  def sort_themes(themes)
-    case sort
-    when "stars" then themes.sort_by { |t| [ -t.stars, t.name.downcase ] }
-    when "name" then themes.sort_by { |t| t.name.downcase }
-    else themes.sort_by { |t| [ -(t.added_at&.jd || 0), t.name.downcase ] }
+    if matching.size < COLOR_MIN_RESULTS
+      @color_fallback = scored.any?
+      matching = scored.first(COLOR_MIN_RESULTS)
+    else
+      @color_fallback = false
     end
+    matching.map(&:last)
   end
 end

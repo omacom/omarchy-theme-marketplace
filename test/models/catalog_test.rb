@@ -136,5 +136,19 @@ class CatalogTest < ActiveSupport::TestCase
       assert_equal 3, Catalog.refresh.size
       assert_nil Catalog.instance_variable_get(:@etag), "next poll must not send If-None-Match"
     end
+
+    test "malformed theme dates do not reject the entire catalog" do
+      data = Catalog.snapshot
+      data["themes"][0]["pushed_at"] = ""
+      data["themes"][0]["added_at"] = "not-a-date"
+      data["themes"][0]["archived"] = true
+      data["themes"][0]["findings"] = [ { "code" => "BACKGROUND_VIDEO", "path" => "backgrounds/intro.mp4", "message" => "video" } ]
+      catalog = Catalog.new(data)
+      theme = catalog.themes.first
+      assert_nil theme.pushed_at
+      assert_nil theme.added_at
+      assert theme.archived?
+      assert_equal 1, theme.findings.size
+    end
   end
 end

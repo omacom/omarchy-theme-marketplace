@@ -324,8 +324,31 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "gallery cards offer the thumbnail in a srcset" do
     get root_path
     theme = Catalog.new(Catalog.snapshot).themes.find(&:featured?)
-    assert_select "[data-slot=card] img[srcset*=?][srcset*=?][sizes][loading=lazy]",
+    assert_select "[data-slot=card] img[srcset*=?][srcset*=?][sizes][loading=eager]",
       "#{theme.thumb} 480w", "#{theme.image} 1200w"
+    assert_select "[data-slot=card] img[loading=lazy]"
+  end
+
+  test "public pages emit cache-control and ETag while random stays no-store" do
+    get root_path
+    assert_match "public", response.headers["Cache-Control"]
+    assert_match "stale-while-revalidate", response.headers["Cache-Control"]
+    assert response.headers["ETag"].present?
+
+    get theme_path("nujabes")
+    assert_match "public", response.headers["Cache-Control"]
+    assert response.headers["ETag"].present?
+
+    get sitemap_path
+    assert_response :success
+    assert_match "public", response.headers["Cache-Control"]
+
+    get robots_path
+    assert_response :success
+    assert_match "public", response.headers["Cache-Control"]
+
+    get random_theme_path
+    assert_equal "no-store", response.headers["Cache-Control"]
   end
 
   test "theme page hero image loads first" do

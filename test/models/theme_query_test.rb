@@ -134,4 +134,21 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_nil query(color: "#12345").color
     assert_equal "#abcdef", query(color: "ABCDEF").color
   end
+
+  test "detects #rrggbb and #rgb hex typed in the main search box" do
+    theme = @catalog.find("nujabes")
+    q = query(q: theme.accent)
+    assert q.color_from_query?
+    assert_equal theme.accent.downcase, q.color
+    assert_equal theme, q.results.first
+
+    short = query(q: "#0f0")
+    assert short.color_from_query?
+    assert_equal "#00ff00", short.color
+    assert_operator short.total, :>=, ThemeQuery::COLOR_MIN_RESULTS
+
+    word = query(q: "red")
+    assert_not word.color_from_query?
+    assert_nil word.color
+  end
 end

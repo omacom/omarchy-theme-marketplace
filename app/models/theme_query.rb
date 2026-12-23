@@ -9,10 +9,10 @@ class ThemeQuery
   MODES = { "dark" => "Dark", "light" => "Light" }.freeze
   # Spectral order, matching the registry's hue buckets.
   HUES = %w[red orange yellow green teal blue purple pink gray].freeze
-  # Everything sortable comes from the catalog itself. Popularity sorts need install counts,
-  # which arrive with the Omarchy CLI. The first one is the default.
-  SORTS = { "new" => "Newest", "stars" => "Stars", "name" => "Name" }.freeze
+  # Everything sortable comes from the catalog and install metrics. The first one is the default.
+  SORTS = { "new" => "Newest", "trending" => "Trending", "installs" => "Most installed", "stars" => "Stars", "name" => "Name" }.freeze
   DEFAULT_SORT = SORTS.keys.first
+  METRIC_SORTS = %w[trending installs].freeze
 
   HUE_SWATCHES = {
     "red" => "#f7768e", "orange" => "#ff9e64", "yellow" => "#e0af68", "green" => "#9ece6a",
@@ -25,18 +25,21 @@ class ThemeQuery
   COLOR_MATCH = 0.08
   COLOR_MIN_RESULTS = 6
 
-  attr_reader :catalog, :mode, :hue, :query, :sort, :page, :color
+  attr_reader :catalog, :metrics, :mode, :hue, :query, :sort, :page, :color
 
-  def self.sort_themes(themes, sort)
+  def self.sort_themes(themes, sort, metrics: Metrics.empty)
     case sort
+    when "trending" then themes.sort_by { |t| [ -metrics.week(t.slug), -metrics.month(t.slug), -t.stars, t.name_downcase ] }
+    when "installs" then themes.sort_by { |t| [ -metrics.total(t.slug), -t.stars, t.name_downcase ] }
     when "stars" then themes.sort_by { |t| [ -t.stars, t.name_downcase ] }
     when "name" then themes.sort_by(&:name_downcase)
     else themes.sort_by { |t| [ -(t.added_at&.jd || 0), t.name_downcase ] }
     end
   end
 
-  def initialize(catalog, params)
+  def initialize(catalog, params, metrics: Metrics.empty)
     @catalog = catalog
+    @metrics = metrics
     @query = params[:q].to_s.strip
     @color = Color.normalize(params[:color])
     @color_from_query = false
@@ -57,6 +60,12 @@ class ThemeQuery
   def video? = @video
   def color_from_query? = @color_from_query
   def color_fallback? = results && @color_fallback
+
+  def available_sorts
+    return SORTS if @metrics.any?
+
+    SORTS.reject { |k, _| METRIC_SORTS.include?(k) && k != @sort }
+  end
 
   # Whether anything narrows the catalog (sorting does not).
   def filtered? = mode.present? || hue.present? || color.present? || video? || query.present?
@@ -139,7 +148,7 @@ class ThemeQuery
       filtered << t if m_ok && h_ok && v_ok
     end
 
-    @results = self.class.sort_themes(filtered, sort)
+    @results = self.class.sort_themes(filtered, sort, metrics: @metrics)
     @mode_counts = mode_counts
     @hue_counts = hue_counts
     @video_count = video_count

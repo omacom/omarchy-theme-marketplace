@@ -7,9 +7,11 @@
 <% end %>
 
 <%# label, text, optional href/title for a link, optional time for a <time> %>
-<% details = [
+<% install_count = metrics.total(@theme.slug)
+   details = [
   { label: "Artist", text: @theme.artist_login, href: artist_path(@theme.artist_login) },
   { label: "GitHub Stars", text: number_with_delimiter(@theme.stars) },
+  ({ label: "Installs", text: number_with_delimiter(install_count) } if install_count.positive?),
   { label: "License", text: @theme.license || "Not specified" },
   # Count and total size. Video wallpapers are named in "Good to know"; here they would not fit.
   { label: "Wallpapers", text: [ @theme.backgrounds["count"].to_i,
@@ -19,7 +21,7 @@
   # TEMPORARY wording, with Theme#install_command: the repo-address install takes the repository's
   # latest commit, not this one. Back to "Installs the validated commit." once slug installs ship.
   { label: "Validated", text: @theme.short_commit, href: @theme.commit_url, title: "The commit the marketplace last checked", mono: true }
-] %>
+].compact %>
 
 <%# install-bar: on screens below lg, a bar with the install command stays at the bottom of the
     window whenever the install box itself is out of view (install_bar_controller.js). %>

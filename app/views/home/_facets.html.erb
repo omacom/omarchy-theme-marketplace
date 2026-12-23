@@ -45,7 +45,7 @@
     <% else %>
       <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
         <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
-        <%= f.select :sort, options_for_select(ThemeQuery::SORTS.to_a.map { |k, v| [ v, k ] }, query.sort), {},
+        <%= f.select :sort, options_for_select(query.available_sorts.to_a.map { |k, v| [ v, k ] }, query.sort), {},
               id: nil, "aria-label": "Sort by",
               data: { key: "sort", controller: "auto-submit", action: "change->auto-submit#submit" },
               class: button_class(variant: :outline, size: :sm, class: "h-8 py-0 pr-8 pl-2.5 text-xs leading-none md:h-7") %>

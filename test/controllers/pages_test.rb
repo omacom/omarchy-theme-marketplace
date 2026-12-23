@@ -10,6 +10,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-slot=card]", minimum: 1
     assert_select "[data-slot=card] span[title='GitHub stars']", minimum: 1
     assert_select "[data-slot=card] a[title='GitHub stars']", count: 0
+    assert_select "[data-slot=card] span[title='Dark theme']", count: 0
+    assert_select "[data-slot=card] span[title='Light theme']", count: 0
     assert_select "footer"
     assert_select "header nav a", text: "Guide", count: 0
     assert_select "header a[href=?]", guide_path, text: /\ASubmit a theme\b/
@@ -396,6 +398,25 @@ class PagesTest < ActionDispatch::IntegrationTest
     data["themes"].find { |t| t["slug"] == "nujabes" }["archived"] = true
     assert_includes Theme.new(data["themes"].find { |t| t["slug"] == "nujabes" }).detailed_warnings.map { |w| w[:label] },
       "Upstream repository is archived"
+  ensure
+    Metrics.define_singleton_method(:current, original)
+  end
+
+  test "theme cards show install counts only when positive and omit mode icons" do
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { "nujabes" => { "total" => 1234, "week" => 12, "month" => 50 } })
+    end
+    get root_path(q: "nujabes")
+    assert_response :success
+    assert_select "[data-slot=card][data-theme-slug=nujabes] span[title='Installs'][aria-label='1234 installs']", text: /1\.2k/
+    assert_select "[data-slot=card] span[title='Dark theme']", count: 0
+    assert_select "[data-slot=card] span[title='Light theme']", count: 0
+
+    Metrics.define_singleton_method(:current) { Metrics.empty }
+    get root_path(q: "nujabes")
+    assert_response :success
+    assert_select "[data-slot=card][data-theme-slug=nujabes] span[title='Installs']", count: 0
   ensure
     Metrics.define_singleton_method(:current, original)
   end

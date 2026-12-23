@@ -43,6 +43,28 @@ class HomeController < ApplicationController
   end
 
   def build_top_artists
-    catalog.artist_stats.first(TOP_ARTISTS)
+    base = catalog.artist_stats
+    return [] if base.empty?
+
+    stats = base.map do |a|
+      a.merge(installs: (metrics.any? ? a[:slugs].sum { |s| metrics.total(s) } : 0))
+    end
+
+    boards = []
+    if metrics.any?
+      boards << {
+        key: "installs", label: "Installs", href: artists_path(sort: "installs"),
+        artists: stats.sort_by { |a| [ -a[:installs], -a[:stars], -a[:count], a[:login].downcase ] }.first(TOP_ARTISTS)
+      }
+    end
+    boards << {
+      key: "stars", label: "Stars", href: artists_path(sort: "stars"),
+      artists: stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }.first(TOP_ARTISTS)
+    }
+    boards << {
+      key: "themes", label: "Themes", href: artists_path(sort: "themes"),
+      artists: stats.first(TOP_ARTISTS)
+    }
+    boards
   end
 end

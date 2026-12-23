@@ -23,10 +23,35 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#figures" do
       assert_select "[data-slot=card]", minimum: 1
+      assert_select "[role=tab]#top-artists-installs-tab", count: 0
+      assert_select "[role=tab]#top-artists-stars-tab[aria-selected=true]"
+      assert_select "[role=tab]#top-artists-themes-tab"
       assert_select "ol li", minimum: 1
       assert_select "ol li:first-of-type a[href=?]", artist_path(top_artist)
       assert_select "[data-slot=card-action] a[href=?]", artists_path, text: "All artists"
     end
+  end
+
+  test "home top artists leaderboard includes Installs tab when metrics are available" do
+    artist = Catalog.new(Catalog.snapshot).artist_stats.min_by { |a| a[:stars] }
+    target_slug = artist[:slugs].first
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { target_slug => { "total" => 77, "week" => 10, "month" => 25 } })
+    end
+
+    get root_path
+    assert_response :success
+    assert_select "#figures" do
+      assert_select "[role=tab]", count: 3
+      assert_select "[role=tab]#top-artists-installs-tab[aria-selected=true]"
+      assert_select "[role=tab]#top-artists-stars-tab[aria-selected=false]"
+      assert_select "[role=tab]#top-artists-themes-tab[aria-selected=false]"
+      assert_select "#top-artists-installs-panel li:first-of-type a[href=?]", artist_path(artist[:login])
+      assert_select "#top-artists-installs-panel li:first-of-type span[title='Installs across their themes']", text: /77/
+    end
+  ensure
+    Metrics.define_singleton_method(:current, original)
   end
 
   test "home filters, searches and pages via params" do
@@ -101,7 +126,7 @@ class PagesTest < ActionDispatch::IntegrationTest
         get root_path
         assert_response :success
         assert_select "[data-controller=rotation]", count: 0
-        assert_select "[role=tab]", count: 0
+        assert_select "section[aria-labelledby=featured-heading] [role=tab]", count: 0
         assert_select "h2#featured-heading", text: "Featured"
         assert_select "a[href=?]", collection_path("winter"), count: 0
       end

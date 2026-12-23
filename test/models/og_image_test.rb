@@ -66,6 +66,14 @@ class OgImageTest < ActiveSupport::TestCase
     assert_equal 1200, jpeg(OgImage.new.theme_card(theme)).width
   end
 
+  test "names leave out characters the card's font lacks" do
+    name = ->(string) { OgImage.card_name(Theme.new("slug" => "a-slug", "name" => string)) }
+    assert_equal "Frost Echo", name.("Frost Echo (寒星雪偶)")
+    assert_equal "Kiri-kage (Kirikage no Banpei)", name.("Kiri-kage 霧影の番兵 (Kirikage no Banpei)")
+    assert_equal "Crème Brûlée (dark)", name.("Crème Brûlée (dark)")
+    assert_equal "a-slug", name.("霧影")
+  end
+
   test "keys change with what the card shows" do
     data = Catalog.snapshot["themes"].find { |t| t["slug"] == "nujabes" }
     theme = Theme.new(data)

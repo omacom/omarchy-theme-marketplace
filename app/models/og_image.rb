@@ -38,6 +38,7 @@ class OgImage
   SITE_COLORS = { background: "#0a0a0a", foreground: "#f5f5f5", muted: "#a3a3a3", accent: "#9fc65c" }.freeze
 
   FONTS = %w[JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf].map { |f| Rails.root.join("vendor/fonts", f).to_s }.freeze
+  CJK = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\u3000-\u303f\u30fb\u30fc\uff00-\uffef]+/
   FETCH_TIMEOUT = 4
   MAX_BYTES = 8.megabytes
   # Remote pictures are decoded only in these formats; libvips can read many more.
@@ -48,7 +49,13 @@ class OgImage
   class_attribute :fetcher, default: ->(url) { OgImage.fetch(url) }
 
   def self.theme_key(theme)
-    digest(theme.slug, theme.name, theme.artist_login, theme.image, theme.colors)
+    digest(theme.slug, card_name(theme), theme.artist_login, theme.image, theme.colors)
+  end
+
+  # The theme's name without Chinese, Japanese and Korean characters, which JetBrains Mono lacks and
+  # the server would draw as boxes: "Frost Echo (寒星雪偶)" is "Frost Echo". The slug if nothing is left.
+  def self.card_name(theme)
+    theme.name.to_s.gsub(CJK, "").gsub(/\(\s*\)/, "").squish.presence || theme.slug
   end
 
   def self.artist_key(login, themes)
@@ -103,7 +110,7 @@ class OgImage
     layers = []
 
     layers << [ brand(colors[:accent], colors[:foreground]), MARGIN, BRAND_Y ]
-    name = fit_text(theme.name, color: colors[:foreground], max: 60, min: 30, width: TEXT_WIDTH, height: 260)
+    name = fit_text(self.class.card_name(theme), color: colors[:foreground], max: 60, min: 30, width: TEXT_WIDTH, height: 260)
     name_y = SHOT_Y - 6 # the cap height lines up with the screenshot's top edge
     layers << [ name, MARGIN, name_y ]
     layers << [ text("by #{theme.artist_login}", size: 24, color: colors[:muted], width: TEXT_WIDTH), MARGIN, name_y + name.height + 14 ]

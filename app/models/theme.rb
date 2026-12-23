@@ -3,7 +3,7 @@
 class Theme
   # Entries seeded from omarchy.org on this date are not "new" — only later submissions are.
   IMPORT_DATE = Date.new(2026, 9, 7)
-  NEW_FOR_DAYS = 14
+  NEW_FOR_DAYS = 7
 
   HUE_LABELS = {
     "blue" => "Blue", "green" => "Green", "purple" => "Purple", "orange" => "Orange",

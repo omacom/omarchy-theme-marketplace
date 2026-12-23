@@ -351,6 +351,28 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 
+  test "theme page shows installs only when metrics report them and shows archived notice" do
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { "nujabes" => { "total" => 1234, "week" => 12, "month" => 50 } })
+    end
+    get theme_path("nujabes")
+    assert_response :success
+    assert_select "dt", text: "Installs"
+    assert_select "dd", text: "1,234"
+
+    Metrics.define_singleton_method(:current) { Metrics.empty }
+    get theme_path("nujabes")
+    assert_select "dt", text: "Installs", count: 0
+
+    data = Catalog.snapshot
+    data["themes"].find { |t| t["slug"] == "nujabes" }["archived"] = true
+    assert_includes Theme.new(data["themes"].find { |t| t["slug"] == "nujabes" }).detailed_warnings.map { |w| w[:label] },
+      "Upstream repository is archived"
+  ensure
+    Metrics.define_singleton_method(:current, original)
+  end
+
   test "theme page hero image loads first" do
     get theme_path("nujabes")
     assert_select "figure img[fetchpriority=high]"

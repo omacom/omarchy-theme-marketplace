@@ -135,7 +135,10 @@
       <div>
         <h2 class="font-medium text-foreground">Other ways to install</h2>
         <%# Omarchy's menu takes a repository address today; say "browse" once it lists the marketplace. %>
-        <p class="mt-1.5">Paste the repository address into Omarchy's menu → <span class="text-foreground">Install → Style → Theme</span>, or use the
+        <%# The copy icon stays on the line of the word before it and adds no height to that line;
+            `after:` widens where a finger can hit it. %>
+        <p class="mt-1.5">Paste the repository <span class="whitespace-nowrap">address <%= render "shared/copy_button", text: @theme.repo, label: "Copy repository address", icon_only: true,
+              button_class_extra: "relative -mx-1 -my-1 size-5! align-middle [&_svg]:size-3.5! after:absolute after:-inset-1.5" %></span> into Omarchy's menu → <span class="text-foreground">Install → Style → Theme</span>, or use the
           <a href="<%= Rails.configuration.x.plugin_url %>" class="text-foreground underline underline-offset-4 hover:no-underline">Theme Marketplace plugin</a>.</p>
       </div>
       <%# What validation noticed. Nothing here blocks installation. %>

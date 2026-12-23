@@ -219,6 +219,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     # TEMPORARY: the URL install until the slug-aware omarchy-theme-install ships (Theme#install_command).
     assert_select "code", "omarchy theme install https://github.com/HalmyLyseas/omarchy-nujabes-theme"
     assert_select "[data-copy-text-value=?]", "omarchy theme install https://github.com/HalmyLyseas/omarchy-nujabes-theme"
+    assert_select "button[aria-label='Copy repository address'][data-copy-text-value=?]", "https://github.com/HalmyLyseas/omarchy-nujabes-theme"
     assert_select "[data-preview=terminal]"
     assert_select "[data-preview=editor]"
     assert_select "[data-preview=btop]"

@@ -20,17 +20,24 @@ class GuideController < ApplicationController
     @page = PAGES.keys.find { |page| page == (params[:page].presence || "index") }
     raise NotFound, "No guide page #{params[:page]}" unless @page
     @title = PAGES.fetch(@page)
-    return unless set_public_cache(max_age: 600, swr: 3600, extra_etag: [ "guide", @page ])
+    entry = rendered_page(@page)
+    return unless set_public_cache(max_age: 600, swr: 3600, extra_etag: [ "guide", @page, entry[:digest] ])
 
-    @html = rendered_page(@page)
+    @html = entry[:html]
   end
 
   private
 
   def rendered_page(page)
-    return render_markdown(FILES.fetch(page).read) if Rails.env.development?
+    if Rails.env.development?
+      html = render_markdown(FILES.fetch(page).read)
+      return { html: html, digest: Digest::SHA256.hexdigest(html) }
+    end
 
-    self.class.rendered_cache[page] ||= render_markdown(FILES.fetch(page).read).freeze
+    self.class.rendered_cache[page] ||= begin
+      html = render_markdown(FILES.fetch(page).read).freeze
+      { html: html, digest: Digest::SHA256.hexdigest(html).freeze }.freeze
+    end
   end
 
   def self.rendered_cache

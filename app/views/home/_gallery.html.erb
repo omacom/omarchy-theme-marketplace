@@ -30,7 +30,7 @@
   <%= turbo_frame_tag "gallery", class: "block transition-opacity duration-150 aria-busy:opacity-60 [&[busy]]:opacity-60" do %>
     <%# Turbo swaps only the frame's children, so the current state lives on an element inside it. %>
     <div id="gallery-state" hidden data-mode="<%= query.mode %>" data-hue="<%= query.hue %>" data-sort="<%= query.params_for[:sort] %>"
-         data-color="<%= query.color %>" data-video="<%= query.params_for[:video] %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
+         data-color="<%= query.params_for[:color] %>" data-video="<%= query.params_for[:video] %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
     <% if turbo_frame_request? %>
       <template data-gallery-target="facetsUpdate"><%= render "home/facets", query: query %></template>
     <% end %>

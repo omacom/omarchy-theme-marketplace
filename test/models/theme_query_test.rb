@@ -150,5 +150,9 @@ class ThemeQueryTest < ActiveSupport::TestCase
     word = query(q: "red")
     assert_not word.color_from_query?
     assert_nil word.color
+
+    assert_not q.color_fallback?, "a real close match should not report fallback"
+    assert_not short.params_for(color: nil).key?(:q), "clearing inferred color drops q"
+    assert_not short.params_for(hue: "blue", color: nil).key?(:q), "replacing inferred color with hue drops q"
   end
 end

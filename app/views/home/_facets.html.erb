@@ -68,7 +68,7 @@
     <% end %>
     <%# Any color: themes whose accent, background or terminal colors are closest to it. %>
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
-      <% query.params_for.except(:color, :hue).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
+      <% query.params_for.except(:color, :hue, *(:q if query.color_from_query?)).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
       <label class="<%= button_class(variant: (query.color ? :default : :outline), size: :sm, class: "relative cursor-pointer gap-1.5 focus-within:ring-2 focus-within:ring-ring") %>">
         <span class="size-2.5 rounded-full"
               style="background: <%= query.color || "conic-gradient(#f7768e, #e0af68, #9ece6a, #2ac3de, #7aa2f7, #bb9af7, #f7768e)" %>"></span>

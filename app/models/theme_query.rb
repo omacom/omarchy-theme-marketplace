@@ -101,6 +101,8 @@ class ThemeQuery
     base = { mode: mode, hue: hue, video: ("1" if video?), q: query.presence,
              color: (@color unless @color_from_query),
              sort: (sort unless sort == DEFAULT_SORT), page: nil }
+    # Replacing or clearing a color inferred from `q` must also drop that hex query.
+    base[:q] = nil if @color_from_query && (changes.key?(:color) || changes.key?(:hue)) && !changes.key?(:q)
     base.merge(changes).compact
   end
 
@@ -168,7 +170,7 @@ class ThemeQuery
     scored = themes.map { |t| [ t.color_distance(target), t ] }.sort_by(&:first)
     matching = scored.take_while { |distance, _| distance <= COLOR_MATCH }
     if matching.size < COLOR_MIN_RESULTS
-      @color_fallback = scored.any?
+      @color_fallback = matching.empty? && scored.any?
       matching = scored.first(COLOR_MIN_RESULTS)
     else
       @color_fallback = false

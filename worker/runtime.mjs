@@ -8,17 +8,16 @@ const BYPASS_CACHE_PATHS = new Set(["/random", "/up"]);
 
 /** @param {Request} request */
 export function buildEdgeCacheKey(request) {
-  const url = new URL(request.url);
-  const frame = request.headers.get("turbo-frame");
-  const append = request.headers.get("x-gallery-append");
-  if (frame) url.searchParams.set("__edge_tf", frame);
-  if (append) url.searchParams.set("__edge_ga", append);
-  return new Request(url.toString(), { method: "GET" });
+  const key = new URL("https://edge-cache.internal/");
+  key.searchParams.set("u", request.url);
+  key.searchParams.set("tf", request.headers.get("turbo-frame") || "");
+  key.searchParams.set("ga", request.headers.get("x-gallery-append") || "");
+  return new Request(key.toString(), { method: "GET" });
 }
 
 /** @param {Request} request */
 export function shouldBypassEdgeCache(request) {
-  if (request.method !== "GET" && request.method !== "HEAD") return true;
+  if (request.method !== "GET") return true;
   const { pathname } = new URL(request.url);
   return BYPASS_CACHE_PATHS.has(pathname);
 }

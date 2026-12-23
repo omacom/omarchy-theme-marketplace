@@ -65,7 +65,7 @@ class Catalog
     def fetch_remote(target_url = url, redirects: 3)
       uri = URI(target_url)
       headers = { "Accept" => "application/json", "User-Agent" => "omarchy-themes-site" }
-      headers["If-None-Match"] = @etag if @etag && @last_fetched && target_url == url
+      headers["If-None-Match"] = @etag if @etag && @last_fetched && target_url == @etag_url
       res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
         http.get(uri.request_uri, headers)
       end
@@ -76,6 +76,7 @@ class Catalog
       raise Error, "catalog fetch failed: HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
       data = JSON.parse(res.body)
       @etag = res["ETag"]
+      @etag_url = target_url
       data
     rescue StandardError => e
       Rails.logger.warn("[catalog] fetch failed: #{e.class}: #{e.message}")
@@ -88,7 +89,7 @@ class Catalog
 
     # Forget everything kept in memory (tests).
     def reset!
-      @entry = @last_fetched = @etag = nil
+      @entry = @last_fetched = @etag = @etag_url = nil
     end
 
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -106,7 +107,7 @@ class Catalog
       unchanged?(data) ? @last_fetched : new(data)
     rescue StandardError => e
       Rails.logger.error("[catalog] build failed: #{e.class}: #{e.message}")
-      @etag = nil
+      @etag = @etag_url = nil
       nil
     end
 

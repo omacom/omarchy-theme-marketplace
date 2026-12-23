@@ -3,8 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 // The gallery's search box. Submits its form (a GET that targets the gallery Turbo Frame) as the
 // person types. Before submitting, copies the gallery's current mode/hue/sort/color from
 // #gallery-state into the hidden fields so a search never resets what was picked.
-// "/" anywhere on the page goes to the gallery, where a link to /#themes lands, and puts the cursor
-// in the box.
+// Clicking the box goes to the gallery, where a link to /#themes lands. "/" anywhere on the page
+// does the same and puts the cursor in the box.
 export default class extends Controller {
   static targets = ["state", "input"]
   static values = { delay: { type: Number, default: 200 } }
@@ -46,11 +46,15 @@ export default class extends Controller {
     }
   }
 
+  reveal() {
+    document.getElementById("themes")?.scrollIntoView({ block: "start" })
+  }
+
   shortcut(event) {
     if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return
     if (event.target.closest?.("input, textarea, select, [contenteditable]")) return
     event.preventDefault()
-    document.getElementById("themes")?.scrollIntoView({ block: "start" })
+    this.reveal()
     this.inputTarget.focus({ preventScroll: true })
     this.inputTarget.select()
   }

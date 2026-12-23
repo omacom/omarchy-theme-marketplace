@@ -24,6 +24,9 @@
             <% if @stars.positive? %>
               <span class="inline-flex items-center gap-1" title="GitHub stars across their themes"><%= icon :star, class: "size-4" %><%= number_with_delimiter(@stars) %></span>
             <% end %>
+            <% if @installs.positive? %>
+              <span class="inline-flex items-center gap-1" title="Installs across their themes"><%= icon :download, class: "size-4" %><%= number_with_delimiter(@installs) %></span>
+            <% end %>
           </p>
         </div>
       </div>

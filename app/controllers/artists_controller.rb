@@ -1,19 +1,35 @@
 class ArtistsController < ApplicationController
-  SORTS = { "themes" => "Most themes", "stars" => "Most stars", "new" => "Recently active", "name" => "Name" }.freeze
+  SORTS = { "themes" => "Most themes", "trending" => "Trending", "installs" => "Most installed", "stars" => "Most stars", "new" => "Recently active", "name" => "Name" }.freeze
+  METRIC_SORTS = %w[trending installs].freeze
   # Sorts with a meaningful first place show each artist's position.
-  RANKED_SORTS = %w[themes stars].freeze
+  RANKED_SORTS = %w[themes trending installs stars].freeze
   # The artist's own page lists themes the way the gallery does; same choices, same default.
   THEME_SORTS = ThemeQuery::SORTS
 
   def index
     @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : "themes"
-    return unless set_public_cache(extra_etag: [ "artists", @sort ])
+    return unless set_public_cache(extra_etag: [ "artists", @sort, metrics.generated_at ])
+
+    @available_sorts = metrics.any? ? SORTS : SORTS.reject { |k, _| METRIC_SORTS.include?(k) && k != @sort }
+    stats = catalog.artist_stats.map do |a|
+      if metrics.any?
+        a.merge(
+          installs: a[:slugs].sum { |s| metrics.total(s) },
+          week_installs: a[:slugs].sum { |s| metrics.week(s) },
+          month_installs: a[:slugs].sum { |s| metrics.month(s) }
+        )
+      else
+        a.merge(installs: 0, week_installs: 0, month_installs: 0)
+      end
+    end
 
     @artists = case @sort
-    when "stars" then catalog.artist_stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }
-    when "new" then catalog.artist_stats.sort_by { |a| [ -(a[:latest]&.jd || 0), a[:login].downcase ] }
-    when "name" then catalog.artist_stats.sort_by { |a| a[:login].downcase }
-    else catalog.artist_stats
+    when "trending" then stats.sort_by { |a| [ -a[:week_installs], -a[:month_installs], -a[:stars], -a[:count], a[:login].downcase ] }
+    when "installs" then stats.sort_by { |a| [ -a[:installs], -a[:stars], -a[:count], a[:login].downcase ] }
+    when "stars" then stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }
+    when "new" then stats.sort_by { |a| [ -(a[:latest]&.jd || 0), a[:login].downcase ] }
+    when "name" then stats.sort_by { |a| a[:login].downcase }
+    else stats
     end
     @ranked = RANKED_SORTS.include?(@sort)
   end
@@ -32,6 +48,7 @@ class ArtistsController < ApplicationController
     @themes = ThemeQuery.sort_themes(themes, @sort, metrics: metrics)
     @available_sorts = ThemeQuery.available_sorts(metrics, @sort)
     @stars = themes.sum(&:stars)
+    @installs = themes.sum { |t| metrics.total(t.slug) }
     @artist_url = themes.first.artist_url
   end
 end

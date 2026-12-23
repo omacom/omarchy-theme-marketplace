@@ -175,6 +175,7 @@ class Catalog
   def rank_artists
     @themes.group_by(&:artist_login).map { |login, themes|
       { login: login, url: themes.first.artist_url, count: themes.size, stars: themes.sum(&:stars),
+        slugs: themes.map(&:slug).freeze,
         latest: themes.filter_map(&:added_at).max, latest_pushed_at: themes.filter_map(&:pushed_at).max }
     }.sort_by { |a| [ -a[:count], -a[:stars], a[:login].downcase ] }
       .each_with_index.map { |a, i| a.merge(rank: i + 1).freeze }

@@ -245,6 +245,37 @@ class PagesTest < ActionDispatch::IntegrationTest
     get artists_path(sort: "new")
     assert_response :success
     assert_select "select#artists-sort option[selected][value=new]"
+    assert_select "select#artists-sort option[value=trending]", count: 0
+    assert_select "select#artists-sort option[value=installs]", count: 0
+  end
+
+  test "artists index shows install counts and sorts by installs and trending when metrics are available" do
+    artist = Catalog.new(Catalog.snapshot).artist_stats.min_by { |a| a[:stars] }
+    target_slug = artist[:slugs].first
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { target_slug => { "total" => 42, "week" => 10, "month" => 25 } })
+    end
+
+    get artists_path(sort: "installs")
+    assert_response :success
+    assert_select "select#artists-sort option[value=trending]"
+    assert_select "select#artists-sort option[selected][value=installs]"
+    assert_select "ol li:first-of-type a[href=?]", artist_path(artist[:login])
+    assert_select "ol li:first-of-type span[title='Installs across their themes']", text: /42/
+    installs_etag = response.headers["ETag"]
+
+    get artists_path(sort: "trending")
+    assert_response :success
+    assert_select "select#artists-sort option[selected][value=trending]"
+    assert_select "ol li:first-of-type a[href=?]", artist_path(artist[:login])
+    assert_not_equal installs_etag, response.headers["ETag"]
+
+    get artist_path(artist[:login])
+    assert_response :success
+    assert_select "span[title='Installs across their themes']", text: /42/
+  ensure
+    Metrics.define_singleton_method(:current, original)
   end
 
   test "artist page has a header with totals and sorts its themes" do

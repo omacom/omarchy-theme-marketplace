@@ -22,7 +22,7 @@
         </div>
         <%= form_with url: artists_path, method: :get, class: "flex items-center gap-2", data: { turbo_action: "advance" } do |f| %>
           <%= f.label :sort, "Sort by", class: "sr-only", for: "artists-sort" %>
-          <%= f.select :sort, options_for_select(ArtistsController::SORTS.to_a.map { |k, v| [ v, k ] }, @sort), {},
+          <%= f.select :sort, options_for_select(@available_sorts.to_a.map { |k, v| [ v, k ] }, @sort), {},
                 id: "artists-sort", data: { controller: "auto-submit", action: "change->auto-submit#submit" },
                 class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
         <% end %>
@@ -40,12 +40,21 @@
             <%= image_tag "https://github.com/#{artist[:login]}.png?size=96", alt: "", width: 44, height: 44, loading: "lazy",
                   class: "size-11 shrink-0 border border-border bg-muted object-cover" %>
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium transition-colors group-hover:text-primary"><%= artist[:login] %></span>
-              <span class="block text-[13px] text-muted-foreground tabular-nums"><%= pluralize(artist[:count], "theme") %></span>
+              <span class="block truncate text-sm/5 font-medium transition-colors group-hover:text-primary"><%= artist[:login] %></span>
+              <span class="block text-[13px]/5 text-muted-foreground tabular-nums"><%= pluralize(artist[:count], "theme") %></span>
             </span>
-            <% if artist[:stars].positive? %>
-              <span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums" title="GitHub stars across their themes">
-                <%= icon :star, class: "size-3.5" %><%= number_with_delimiter(artist[:stars]) %>
+            <% if artist[:stars].positive? || artist[:installs].positive? %>
+              <span class="flex shrink-0 flex-col items-end text-xs/5 text-muted-foreground tabular-nums">
+                <% if artist[:stars].positive? %>
+                  <span class="inline-flex items-center gap-1" title="GitHub stars across their themes" aria-label="<%= pluralize(artist[:stars], "GitHub star") %> across their themes">
+                    <%= icon :star, class: "size-3.5" %><%= number_with_delimiter(artist[:stars]) %>
+                  </span>
+                <% end %>
+                <% if artist[:installs].positive? %>
+                  <span class="inline-flex items-center gap-1" title="Installs across their themes" aria-label="<%= pluralize(artist[:installs], "install") %> across their themes">
+                    <%= icon :download, class: "size-3.5" %><%= number_with_delimiter(artist[:installs]) %>
+                  </span>
+                <% end %>
               </span>
             <% end %>
           </a>

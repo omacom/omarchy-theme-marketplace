@@ -11,15 +11,13 @@
     <%= link_to root_path(query.params_for(mode: (key unless active)).merge(anchor: "themes")), class: chip.(active, count),
           "aria-current": ("true" if active), data: link.merge(key: "mode-#{key}") do %>
       <%= icon (key == "light" ? :sun : :moon), class: "size-3.5" %><%= label %>
-      <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
     <% end %>
   <% end %>
   <%# Themes with at least one video wallpaper (an intro, loop or video still). %>
   <% count = query.video_count %>
   <%= link_to root_path(query.params_for(video: (query.video? ? nil : "1")).merge(anchor: "themes")), class: chip.(query.video?, count),
-        "aria-current": ("true" if query.video?), "aria-label": "Video wallpapers#{" (#{count})" if count}", title: "Themes with video wallpapers", data: link.merge(key: "video") do %>
+        "aria-current": ("true" if query.video?), "aria-label": "Video wallpapers", title: "Themes with video wallpapers", data: link.merge(key: "video") do %>
     <%= icon :film, class: "size-3.5" %>Video
-    <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
   <% end %>
 </div>
 
@@ -64,7 +62,6 @@
             "aria-current": ("true" if active), data: link.merge(key: "hue-#{hue}") do %>
         <span class="size-2.5 rounded-full" style="background-color: <%= ThemeQuery::HUE_SWATCHES[hue] %>"></span>
         <%= Theme::HUE_LABELS[hue] %>
-        <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
       <% end %>
     <% end %>
     <%# Any color: themes whose accent, background or terminal colors are closest to it. %>

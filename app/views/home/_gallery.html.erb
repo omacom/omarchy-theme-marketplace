@@ -20,7 +20,7 @@
       <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes or #hex…", "aria-label": "Search themes",
             "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer h-10 pr-8 pl-9 md:h-8"),
             data: { search_target: "input", action: "input->search#submit keydown->search#keydown" } %>
-      <kbd class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden pointer-coarse:hidden" aria-hidden="true">/</kbd>
+      <kbd class="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden md:block pointer-coarse:hidden" aria-hidden="true">/</kbd>
     <% end %>
     <div id="gallery-facets" class="contents" data-gallery-target="facets">
       <%= render "home/facets", query: query unless turbo_frame_request? %>

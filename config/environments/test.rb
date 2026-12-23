@@ -4,6 +4,7 @@
 Rails.application.configure do
   # Tests read the committed snapshot, never the network.
   config.x.catalog_url = nil
+  config.x.metrics_url = nil
 
   # Settings specified here will take precedence over those in config/application.rb.
 

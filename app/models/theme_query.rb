@@ -37,6 +37,12 @@ class ThemeQuery
     end
   end
 
+  def self.available_sorts(metrics, current_sort = nil)
+    return SORTS if metrics.any?
+
+    SORTS.reject { |k, _| METRIC_SORTS.include?(k) && k != current_sort }
+  end
+
   def initialize(catalog, params, metrics: Metrics.empty)
     @catalog = catalog
     @metrics = metrics
@@ -61,11 +67,7 @@ class ThemeQuery
   def color_from_query? = @color_from_query
   def color_fallback? = results && @color_fallback
 
-  def available_sorts
-    return SORTS if @metrics.any?
-
-    SORTS.reject { |k, _| METRIC_SORTS.include?(k) && k != @sort }
-  end
+  def available_sorts = self.class.available_sorts(@metrics, @sort)
 
   # Whether anything narrows the catalog (sorting does not).
   def filtered? = mode.present? || hue.present? || color.present? || video? || query.present?

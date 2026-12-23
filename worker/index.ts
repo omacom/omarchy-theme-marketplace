@@ -73,7 +73,12 @@ export default {
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ slug, ip }),
             })
-            .catch(() => {}),
+            .then((res) => {
+              if (!res.ok) console.warn("[metrics] record failed", { slug, status: res.status });
+            })
+            .catch((err) => {
+              console.warn("[metrics] record error", { slug, error: err instanceof Error ? err.message : String(err) });
+            }),
         );
       }
       return response;

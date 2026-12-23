@@ -138,11 +138,11 @@
       <%# Facts under the screenshot from lg, last on smaller screens. From lg the two columns end
           level whichever is longer: this grid stretches down to the right column's bottom edge
           (its rows share the extra height), and when the left is longer the right column
-          stretches instead and its last item, the GitHub button, sits at the bottom (mt-auto). Four across, then three (a 12-column grid: 3 + 3 + 3 + 3, then 4 + 4 + 4);
+          stretches instead and its last item, the GitHub button, sits at the bottom (mt-auto). Four across, then three (a 12-column grid: 3 + 3 + 3 + 3, then 4 + 4 + 4), or 4 + 4 when Installs is shown;
           on phones two across with the odd one out spanning the row. %>
       <dl class="grid grid-cols-2 gap-px border border-border bg-border max-lg:self-start sm:grid-cols-12 lg:col-start-1 lg:row-start-3">
         <% details.each_with_index do |d, i| %>
-          <div class="bg-card px-4 py-3 <%= i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
+          <div class="bg-card px-4 py-3 <%= details.size == 8 || i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
             <dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
             <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
               <% if d[:href] %>

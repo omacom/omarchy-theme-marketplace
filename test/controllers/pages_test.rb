@@ -251,8 +251,35 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", /OldJobobo/
     assert_select "img[src*='github.com/OldJobobo.png']"
     assert_select "select#artist-sort option[selected][value=name]"
+    assert_select "select#artist-sort option[value=trending]", count: 0
+    assert_select "select#artist-sort option[value=installs]", count: 0
     names = css_select("[data-slot=card] a.truncate").map { |a| a.text.downcase }
     assert_equal names.sort, names
+  end
+
+  test "artist page sorts by installs and trending when metrics are available" do
+    themes = Catalog.new(Catalog.snapshot).by_artist("OldJobobo")
+    assert_operator themes.size, :>=, 2
+    target = themes.min_by(&:stars)
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { target.slug => { "total" => 999, "week" => 88, "month" => 200 } })
+    end
+
+    get artist_path("OldJobobo", sort: "installs")
+    assert_response :success
+    assert_select "select#artist-sort option[value=trending]"
+    assert_select "select#artist-sort option[selected][value=installs]"
+    assert_equal target.name, css_select("[data-slot=card] a.truncate").first.text
+    installs_etag = response.headers["ETag"]
+
+    get artist_path("OldJobobo", sort: "trending")
+    assert_response :success
+    assert_select "select#artist-sort option[selected][value=trending]"
+    assert_equal target.name, css_select("[data-slot=card] a.truncate").first.text
+    assert_not_equal installs_etag, response.headers["ETag"]
+  ensure
+    Metrics.define_singleton_method(:current, original)
   end
 
   test "guide offers the form beside its contents, with hooks for copy buttons and the live contents list" do

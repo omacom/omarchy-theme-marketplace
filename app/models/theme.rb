@@ -31,7 +31,8 @@ class Theme
   }.freeze
 
   ATTRS = %i[slug name repo artist description license mode hue colors generation ignored_on_install
-             backgrounds preview commit pushed_at stars added_at tags featured warnings install].freeze
+             backgrounds preview commit pushed_at stars added_at tags featured warnings findings archived
+             install name_downcase search_haystack].freeze
 
   attr_reader(*ATTRS)
 
@@ -51,13 +52,17 @@ class Theme
     @backgrounds = data.fetch("backgrounds", {}).transform_keys(&:to_s)
     @preview = data.fetch("preview", {}).transform_keys(&:to_s)
     @commit = data["commit"]
-    @pushed_at = data["pushed_at"] && Time.iso8601(data["pushed_at"])
+    @pushed_at = parse_time(data["pushed_at"])
     @stars = data["stars"].to_i
-    @added_at = data["added_at"] && Date.iso8601(data["added_at"])
+    @added_at = parse_date(data["added_at"])
     @tags = Array(data["tags"])
     @featured = data["featured"] == true
     @warnings = Array(data["warnings"])
+    @findings = Array(data["findings"]).filter_map { |f| f.is_a?(Hash) ? f.transform_keys(&:to_s).freeze : nil }.freeze
+    @archived = data["archived"] == true
     @install = data["install"]
+    @name_downcase = @name.to_s.downcase.freeze
+    @search_haystack = [ @name, artist_login, @tags.join(" "), @description ].compact.join(" ").downcase.freeze
     @oklab = @colors.filter_map { |k, v| (hex = Color.normalize(v)) && [ k, Color.oklab(hex) ] }.to_h.freeze
   end
 
@@ -68,6 +73,7 @@ class Theme
   def thumb = preview["thumb"]
   def placeholder = preview["placeholder"]
   def featured? = featured
+  def archived? = @archived
 
   # At least one wallpaper is a video (the catalog's backgrounds.has_video).
   def video? = backgrounds["has_video"] == true
@@ -85,6 +91,16 @@ class Theme
 
   def warning_labels
     warnings.map { |w| WARNING_LABELS[w] }.compact.uniq
+  end
+
+  # User-facing warnings enriched with specific file paths/details when the catalog includes `findings`.
+  def detailed_warnings
+    by_code = findings.group_by { |f| f["code"] }
+    warnings.filter_map { |code|
+      label = WARNING_LABELS[code] or next
+      paths = Array(by_code[code]).filter_map { |f| f["path"].presence }.uniq
+      { code: code, label: label, detail: paths.presence&.join(", ") }
+    }.uniq { |w| w[:code] }
   end
 
   PALETTE_ROWS = [
@@ -149,4 +165,18 @@ class Theme
 
   def commit_url = "#{repo}/commit/#{commit}"
   def issues_url = "#{repo}/issues"
+
+  private
+
+  def parse_time(value)
+    value.present? ? Time.iso8601(value.to_s) : nil
+  rescue ArgumentError
+    nil
+  end
+
+  def parse_date(value)
+    value.present? ? Date.iso8601(value.to_s) : nil
+  rescue ArgumentError
+    nil
+  end
 end

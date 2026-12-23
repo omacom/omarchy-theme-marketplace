@@ -5,10 +5,16 @@ class HomeController < ApplicationController
     @query = ThemeQuery.new(catalog, params)
     # The same address answers three ways: the page, the gallery frame, and "Load more".
     response.headers["Vary"] = "Turbo-Frame, X-Gallery-Append"
+    frame = request.headers["Turbo-Frame"]
+    append = request.headers["X-Gallery-Append"]
+    return unless set_public_cache(extra_etag: [ Date.current, frame, append, request.query_string ])
+
     # "Load more" (gallery_controller.js) asks for just the next page's cards and the new footer.
-    if request.headers["X-Gallery-Append"].present?
+    if append.present?
       return render partial: "home/page", locals: { query: @query }
     end
+    return if turbo_frame_request?
+
     @stats = build_stats
     @top_artists = build_top_artists
   end

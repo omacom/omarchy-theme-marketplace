@@ -63,4 +63,23 @@ class OgImagesTest < ActionDispatch::IntegrationTest
     get artist_path("HalmyLyseas")
     assert_select "meta[property='og:image'][content*='/artists/HalmyLyseas/og.jpg?v=']"
   end
+
+  test "an incomplete share card is cached briefly with a distinct ETag" do
+    original = OgImage.fetcher
+    Rails.cache.clear
+    get theme_og_image_path("nujabes")
+    complete_etag = response.headers["ETag"]
+    assert_match "max-age=86400", response.headers["Cache-Control"]
+
+    OgImage.fetcher = ->(_url) { nil }
+    Rails.cache.clear
+    get theme_og_image_path("nujabes")
+    assert_response :success
+    assert_match "public", response.headers["Cache-Control"]
+    assert_match "max-age=300", response.headers["Cache-Control"]
+    assert_not_equal complete_etag, response.headers["ETag"]
+  ensure
+    OgImage.fetcher = original
+    Rails.cache.clear
+  end
 end

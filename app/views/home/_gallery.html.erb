@@ -10,35 +10,35 @@
 
   <div class="z-40 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-lg sm:-mx-6 sm:px-6 md:sticky md:top-14">
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full md:w-72",
-          data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "keydown@window->search#shortcut" } do |f| %>
+          data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "submit->search#submitNow keydown@window->search#shortcut" } do |f| %>
       <%# Filled from #gallery-state by the search controller before each submit, so a search keeps
           the mode, color, video and sort the person picked. %>
       <% %i[mode hue sort color video].each do |key| %>
         <%= f.hidden_field key, value: query.params_for[key], id: nil, disabled: query.params_for[key].blank?, data: { search_target: "state" } %>
       <% end %>
       <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
-      <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes…", "aria-label": "Search themes",
+      <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes or #hex…", "aria-label": "Search themes",
             "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer h-10 pr-8 pl-9 md:h-8"),
-            data: { search_target: "input", action: "input->search#submit" } %>
-      <kbd class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden pointer-coarse:hidden" aria-hidden="true">/</kbd>
+            data: { search_target: "input", action: "input->search#submit keydown->search#keydown" } %>
+      <kbd class="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden md:block pointer-coarse:hidden" aria-hidden="true">/</kbd>
     <% end %>
     <div id="gallery-facets" class="contents" data-gallery-target="facets">
       <%= render "home/facets", query: query unless turbo_frame_request? %>
     </div>
   </div>
 
-  <%= turbo_frame_tag "gallery", class: "block" do %>
+  <%= turbo_frame_tag "gallery", class: "block transition-opacity duration-150 aria-busy:opacity-60 [&[busy]]:opacity-60" do %>
     <%# Turbo swaps only the frame's children, so the current state lives on an element inside it. %>
     <div id="gallery-state" hidden data-mode="<%= query.mode %>" data-hue="<%= query.hue %>" data-sort="<%= query.params_for[:sort] %>"
-         data-color="<%= query.color %>" data-video="<%= query.params_for[:video] %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
+         data-color="<%= query.params_for[:color] %>" data-video="<%= query.params_for[:video] %>" data-q="<%= query.query %>" data-summary="<%= gallery_summary(query) %>"></div>
     <% if turbo_frame_request? %>
       <template data-gallery-target="facetsUpdate"><%= render "home/facets", query: query %></template>
     <% end %>
 
     <% if query.total.positive? %>
       <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-gallery-target="grid">
-        <% query.shown_results.each do |theme| %>
-          <%= render "themes/card", theme: theme %>
+        <% query.shown_results.each_with_index do |theme, idx| %>
+          <%= render "themes/card", theme: theme, eager: (idx < 3) %>
         <% end %>
       </div>
       <div data-gallery-target="footer">

@@ -7,18 +7,25 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   connect() {
     this.hero = document.getElementById("home")
-    this.sync = () => {
+    this.syncScroll = () => {
       this.element.toggleAttribute("data-transparent", window.scrollY <= 12)
-      const heroBottom = this.hero?.getBoundingClientRect().bottom ?? 0
-      this.element.toggleAttribute("data-over-hero", heroBottom > this.element.offsetHeight)
     }
-    this.sync()
-    window.addEventListener("scroll", this.sync, { passive: true })
-    window.addEventListener("resize", this.sync, { passive: true })
+    this.syncScroll()
+    window.addEventListener("scroll", this.syncScroll, { passive: true })
+
+    if (this.hero && "IntersectionObserver" in window) {
+      this.observer = new IntersectionObserver(
+        ([entry]) => {
+          this.element.toggleAttribute("data-over-hero", entry.isIntersecting)
+        },
+        { rootMargin: "-56px 0px 0px 0px", threshold: 0 }
+      )
+      this.observer.observe(this.hero)
+    }
   }
 
   disconnect() {
-    window.removeEventListener("scroll", this.sync)
-    window.removeEventListener("resize", this.sync)
+    window.removeEventListener("scroll", this.syncScroll)
+    this.observer?.disconnect()
   }
 }

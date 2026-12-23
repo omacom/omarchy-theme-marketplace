@@ -13,8 +13,9 @@
    image_o = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3.5 3.5"/>'
    chevron = '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
    logo = %(<svg viewBox="0 0 1200 1200" class="size-3 shrink-0" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/></svg>).html_safe %>
-<div class="relative overflow-hidden max-md:aspect-[16/10]" data-controller="fit" data-fit-width-value="780">
+<div class="relative overflow-hidden max-md:aspect-[16/10]" role="img" aria-label="Mock Omarchy desktop using <%= theme.name %> colors" data-controller="fit" data-fit-width-value="780">
   <div class="aspect-[16/10] overflow-hidden max-md:absolute max-md:top-0 max-md:left-0 max-md:w-[780px] max-md:origin-top-left max-md:[scale:var(--fit-scale,1)] md:relative border border-border text-(--p-foreground) <%= mono %>"
+       aria-hidden="true"
        style="<%= palette_style(theme) %>; background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--p-accent) 45%, var(--p-background)), transparent 60%), radial-gradient(90% 80% at 10% 100%, color-mix(in oklab, var(--p-magenta) 30%, var(--p-background)), transparent 65%), linear-gradient(160deg, var(--p-dark-background), var(--p-darker-background))"
        data-preview="desktop">
 
@@ -119,9 +120,9 @@
           <span class="<%= title %>"><span class="<%= hi %>">⁴</span>proc <span class="text-(--p-accent)">─</span> <span class="<%= hi %>">f</span>ilter <span class="text-(--p-accent)">─</span> <span class="<%= hi %>">t</span>ree</span>
           <div class="h-full overflow-hidden [&>div]:whitespace-pre">
           <div class="font-bold text-(--p-foreground)">    Pid: Program:   User:   MemB   Cpu%</div>
-          <% procs = [["116212", "quickshell", "taha", " 600M", "70.7"], ["  1460", "Hyprland", "taha", " 300M", "11.0"], ["113728", "nvim", "taha", "  61M", " 3.0"],
-                      ["114737", "folio", "taha", " 279M", " 3.0"], ["113719", "foot", "taha", "  22M", " 2.5"], ["   227", "nv_mem_p", "root", "   0B", " 0.5"],
-                      ["  1620", "owed", "taha", " 3.7M", " 0.5"], ["   965", "kworker/", "root", "   0B", " 0.5"], ["114363", "btop", "taha", "  34M", " 0.0"]] %>
+          <% procs = [["116212", "quickshell", "user", " 600M", "70.7"], ["  1460", "Hyprland", "user", " 300M", "11.0"], ["113728", "nvim", "user", "  61M", " 3.0"],
+                      ["114737", "folio", "user", " 279M", " 3.0"], ["113719", "foot", "user", "  22M", " 2.5"], ["   227", "nv_mem_p", "root", "   0B", " 0.5"],
+                      ["  1620", "owed", "user", " 3.7M", " 0.5"], ["   965", "kworker/", "root", "   0B", " 0.5"], ["114363", "btop", "user", "  34M", " 0.0"]] %>
           <% procs.each_with_index do |(pid, prog, user, mem, cpu), i| %>
             <div class="<%= i.zero? ? 'bg-(--p-selection) text-(--p-accent)' : (user == 'root' ? 'text-(--p-muted)' : 'text-(--p-foreground)') %>"><%= pid %> <%= prog.ljust(10) %> <%= user.ljust(5) %> <%= mem %>  <span style="color: var(--p-<%= cpu.to_f > 10 ? 'magenta' : (cpu.to_f > 1 ? 'blue' : 'cyan') %>)"><%= cpu %></span></div>
           <% end %>
@@ -170,7 +171,7 @@
            ] %>
         <div><%= prompt %> ls</div>
         <% rows.each do |row| %>
-          <div class="whitespace-pre"><span class="<%= row[:dir] ? "font-bold #{b}" : '' %>"><%= row[:dir] ? "d" : "." %></span><%= perm.(row[:bits], !row[:dir]) %> <span class="<%= row[:size] == "-" ? "font-bold #{m}" : (row[:size] =~ /[a-z]$/ ? "font-bold #{g}" : g) %>"><%= row[:size].rjust(4) %></span> <span class="font-bold <%= y %>">taha</span> <span class="<%= b %>"><%= row[:date] %></span> <% if row[:dir] %><span class="font-bold <%= b %>"><%= folder.() %> <%= row[:name] %></span><% else %><span class="<%= row[:name_class] %>"><%= outline.(row[:name] == "preview.png" ? image_o : file_o, "translate-y-[0.15em]") %> <%= row[:name] %></span><% end %></div>
+          <div class="whitespace-pre"><span class="<%= row[:dir] ? "font-bold #{b}" : '' %>"><%= row[:dir] ? "d" : "." %></span><%= perm.(row[:bits], !row[:dir]) %> <span class="<%= row[:size] == "-" ? "font-bold #{m}" : (row[:size] =~ /[a-z]$/ ? "font-bold #{g}" : g) %>"><%= row[:size].rjust(4) %></span> <span class="font-bold <%= y %>">omarchy</span> <span class="<%= b %>"><%= row[:date] %></span> <% if row[:dir] %><span class="font-bold <%= b %>"><%= folder.() %> <%= row[:name] %></span><% else %><span class="<%= row[:name_class] %>"><%= outline.(row[:name] == "preview.png" ? image_o : file_o, "translate-y-[0.15em]") %> <%= row[:name] %></span><% end %></div>
         <% end %>
         <div class="h-[1.5em]"></div>
         <div><%= prompt %> omarchy theme set <%= theme.slug %></div>

@@ -14,14 +14,7 @@
     <div class="flex min-w-0 flex-col gap-2 lg:w-[30rem] lg:shrink-0">
       <code class="block border border-input bg-input/30 px-2.5 py-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]"><%= command %></code>
       <div class="flex gap-2">
-        <%= ui_button "aria-label": "Copy plugin install command", class: "flex-1 gap-1.5 data-[copied=true]:text-primary-foreground!",
-              data: { controller: "copy", action: "copy#copy", copy_text_value: command } do %>
-          <%= icon :copy, class: "size-4", data: { copy_target: "idle" } %>
-          <span data-copy-target="idle">Copy install command</span>
-          <%= icon :check, class: "size-4", hidden: true, data: { copy_target: "done" } %>
-          <span data-copy-target="done" hidden>Copied</span>
-          <span class="sr-only" role="status" aria-live="polite" data-copy-target="status"></span>
-        <% end %>
+        <%= render "shared/copy_button", text: command, label: "Copy install command", aria_label: "Copy plugin install command", button_class_extra: "flex-1" %>
         <%= ui_button href: Rails.configuration.x.plugin_url, variant: :outline, class: "flex-1 gap-1.5" do %>
           View plugin <%= icon :external_link, class: "size-3.5" %>
         <% end %>

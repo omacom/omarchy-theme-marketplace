@@ -57,7 +57,7 @@
             <ul class="flex w-max gap-4 p-px md:grid md:w-auto md:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
               <% set[:themes].each_with_index do |theme, n| %>
                 <li class="w-64 md:w-auto" <%= "hidden" if n >= limit %>>
-                  <%= render "themes/card", theme: theme, sizes: "(min-width: 1152px) 357px, (min-width: 768px) calc((100vw - 80px) / 3), 256px" %>
+                  <%= render "themes/card", theme: theme, eager: (i.zero? && n < limit), sizes: "(min-width: 1152px) 357px, (min-width: 768px) calc((100vw - 80px) / 3), 256px" %>
                 </li>
               <% end %>
             </ul>

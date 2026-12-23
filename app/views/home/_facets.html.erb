@@ -3,58 +3,59 @@
     so nothing here carries an id. Every link and form targets the gallery frame; `data-key` lets
     the gallery controller put keyboard focus back on the same control after the swap. %>
 <% link = { turbo_frame: "gallery", turbo_action: "advance" }
-   chip = ->(active, count) { button_class(variant: (active ? :default : :outline), size: :sm, class: "gap-1.5 #{"opacity-50" if count == 0 && !active}") } %>
-<div class="flex items-center gap-2" role="group" aria-label="Filter by mode and wallpaper">
+   chip = ->(active, count) { button_class(variant: (active ? :default : :outline), size: :sm, class: "justify-center gap-1.5 #{"opacity-50" if count == 0 && !active}") } %>
+<div class="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:items-center" role="group" aria-label="Filter by mode and wallpaper">
   <% ThemeQuery::MODES.each do |key, label| %>
     <% active = query.mode == key
        count = query.mode_counts[key] || (0 unless query.color) %>
     <%= link_to root_path(query.params_for(mode: (key unless active)).merge(anchor: "themes")), class: chip.(active, count),
           "aria-current": ("true" if active), data: link.merge(key: "mode-#{key}") do %>
       <%= icon (key == "light" ? :sun : :moon), class: "size-3.5" %><%= label %>
-      <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
     <% end %>
   <% end %>
   <%# Themes with at least one video wallpaper (an intro, loop or video still). %>
   <% count = query.video_count %>
   <%= link_to root_path(query.params_for(video: (query.video? ? nil : "1")).merge(anchor: "themes")), class: chip.(query.video?, count),
-        "aria-current": ("true" if query.video?), "aria-label": "Video wallpapers#{" (#{count})" if count}", title: "Themes with video wallpapers", data: link.merge(key: "video") do %>
+        "aria-current": ("true" if query.video?), "aria-label": "Video wallpapers", title: "Themes with video wallpapers", data: link.merge(key: "video") do %>
     <%= icon :film, class: "size-3.5" %>Video
-    <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
   <% end %>
 </div>
 
-<div class="flex min-w-0 flex-wrap items-center gap-2">
-  <span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums"><%= number_with_delimiter(query.total) %> <%= "theme".pluralize(query.total) %></span>
-  <% if query.query.present? %>
-    <%= link_to root_path(query.params_for(q: nil).merge(anchor: "themes")), class: button_class(variant: :secondary, size: :xs, class: "max-w-48 gap-1 pointer-coarse:h-8"),
-          "aria-label": "Remove search “#{query.query}”", data: link.merge(key: "remove-q") do %>
-      <span class="truncate">“<%= query.query %>”</span><%= icon :close, class: "size-3" %>
+<div class="order-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 md:order-none md:contents">
+  <div class="flex min-w-0 flex-wrap items-center gap-2">
+    <span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums"><%= number_with_delimiter(query.total) %> <%= "theme".pluralize(query.total) %></span>
+    <% if query.query.present? %>
+      <%= link_to root_path(query.params_for(q: nil).merge(anchor: "themes")), class: button_class(variant: :secondary, size: :xs, class: "max-w-48 gap-1 pointer-coarse:h-8"),
+            "aria-label": "Remove search “#{query.query}”", data: link.merge(key: "remove-q") do %>
+        <span class="truncate">“<%= query.query %>”</span><%= icon :close, class: "size-3" %>
+      <% end %>
     <% end %>
-  <% end %>
-  <% if query.filtered? %>
-    <%= link_to "Clear all", root_path(query.params_for(mode: nil, hue: nil, color: nil, video: nil, q: nil).merge(anchor: "themes")),
-          class: "text-xs whitespace-nowrap text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2", data: link.merge(key: "clear") %>
-  <% end %>
-</div>
+    <% if query.filtered? %>
+      <%= link_to "Clear all", root_path(query.params_for(mode: nil, hue: nil, color: nil, video: nil, q: nil).merge(anchor: "themes")),
+            class: "text-xs whitespace-nowrap text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2", data: link.merge(key: "clear") %>
+    <% end %>
+  </div>
 
-<div class="ml-auto flex items-center gap-2">
-  <%# A redirect to a different theme each time, so never prefetched on hover. %>
-  <%= ui_button "Surprise me", href: random_theme_path, variant: :ghost, size: :sm, class: "text-muted-foreground", rel: "nofollow",
-        data: { turbo_frame: "_top", turbo_prefetch: "false" } %>
-  <% if query.color %>
-    <span class="text-xs text-muted-foreground">Closest color first</span>
-  <% else %>
-    <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
-      <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
-      <%= f.select :sort, options_for_select(ThemeQuery::SORTS.to_a.map { |k, v| [ v, k ] }, query.sort), {},
-            id: nil, "aria-label": "Sort by", onchange: "this.form.requestSubmit()", data: { key: "sort" },
-            class: button_class(variant: :outline, size: :sm, class: "h-7 py-0 pr-8 pl-2.5 text-xs leading-none") %>
+  <div class="ml-auto flex items-center gap-2">
+    <%# A redirect to a different theme each time, so never prefetched on hover. %>
+    <%= ui_button "Surprise me", href: random_theme_path, variant: :ghost, size: :sm, class: "text-muted-foreground", rel: "nofollow",
+          data: { turbo_frame: "_top", turbo_prefetch: "false" } %>
+    <% if query.color %>
+      <span class="text-xs text-muted-foreground"><%= query.color_fallback? ? "No exact match — showing closest palettes" : "Closest color first" %></span>
+    <% else %>
+      <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
+        <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
+        <%= f.select :sort, options_for_select(ThemeQuery::SORTS.to_a.map { |k, v| [ v, k ] }, query.sort), {},
+              id: nil, "aria-label": "Sort by",
+              data: { key: "sort", controller: "auto-submit", action: "change->auto-submit#submit" },
+              class: button_class(variant: :outline, size: :sm, class: "h-8 py-0 pr-8 pl-2.5 text-xs leading-none md:h-7") %>
+      <% end %>
     <% end %>
-  <% end %>
+  </div>
 </div>
 
 <%# One scrolling row below md (like the palette and preview), wrapping from md up. %>
-<div class="scrollbar-hidden scroll-hint relative basis-full overflow-x-auto md:overflow-visible" data-controller="scroll-hint" data-gallery-scroller role="group" aria-label="Filter by color">
+<div class="scrollbar-hidden scroll-hint relative order-3 basis-full overflow-x-auto md:order-4 md:overflow-visible" data-controller="scroll-hint" data-gallery-scroller role="group" aria-label="Filter by color">
   <div class="flex w-max items-center gap-2 md:w-auto md:flex-wrap">
     <% ThemeQuery::HUES.each do |hue| %>
       <% active = query.hue == hue
@@ -63,18 +64,18 @@
             "aria-current": ("true" if active), data: link.merge(key: "hue-#{hue}") do %>
         <span class="size-2.5 rounded-full" style="background-color: <%= ThemeQuery::HUE_SWATCHES[hue] %>"></span>
         <%= Theme::HUE_LABELS[hue] %>
-        <% if count %><span class="tabular-nums opacity-70"><%= count %></span><% end %>
       <% end %>
     <% end %>
     <%# Any color: themes whose accent, background or terminal colors are closest to it. %>
     <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
-      <% query.params_for.except(:color, :hue).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
+      <% query.params_for.except(:color, :hue, *(:q if query.color_from_query?)).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
       <label class="<%= button_class(variant: (query.color ? :default : :outline), size: :sm, class: "relative cursor-pointer gap-1.5 focus-within:ring-2 focus-within:ring-ring") %>">
         <span class="size-2.5 rounded-full"
               style="background: <%= query.color || "conic-gradient(#f7768e, #e0af68, #9ece6a, #2ac3de, #7aa2f7, #bb9af7, #f7768e)" %>"></span>
         <%= query.color || "Other" %>
-        <%= f.color_field :color, value: query.color || "#7aa2f7", id: nil, "aria-label": "Find themes with a color", data: { key: "color" },
-              class: "absolute inset-0 size-full cursor-pointer opacity-0", onchange: "this.form.requestSubmit()" %>
+        <%= f.color_field :color, value: query.color || "#7aa2f7", id: nil, "aria-label": "Find themes with a color",
+              data: { key: "color", controller: "auto-submit", action: "change->auto-submit#submit" },
+              class: "absolute inset-0 size-full cursor-pointer opacity-0" %>
       </label>
     <% end %>
     <% if query.color %>

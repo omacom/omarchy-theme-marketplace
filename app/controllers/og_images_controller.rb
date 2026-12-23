@@ -31,16 +31,21 @@ class OgImagesController < ActionController::Base
   def catalog = Catalog.current
 
   def serve(key)
-    return unless stale?(etag: key, public: true)
-
     cache_key = "og_image/#{key}"
-    jpeg = Rails.cache.read(cache_key)
-    unless jpeg
+    entry = Rails.cache.read(cache_key)
+    unless entry
       card = OgImage.new
       jpeg = yield card
-      Rails.cache.write(cache_key, jpeg, expires_in: card.complete? ? CACHE_FOR : INCOMPLETE_CACHE_FOR)
+      entry = { jpeg: jpeg, complete: card.complete? }
+      ttl = entry[:complete] ? CACHE_FOR : INCOMPLETE_CACHE_FOR
+      Rails.cache.write(cache_key, entry, expires_in: ttl)
     end
-    expires_in 1.day, public: true
-    send_data jpeg, type: "image/jpeg", disposition: "inline"
+
+    complete = entry[:complete]
+    etag = complete ? key : "#{key}-incomplete"
+    return unless stale?(etag: etag, public: true)
+
+    expires_in complete ? 1.day : INCOMPLETE_CACHE_FOR, public: true
+    send_data entry[:jpeg], type: "image/jpeg", disposition: "inline"
   end
 end

@@ -8,18 +8,41 @@ export default class extends Controller {
   static targets = ["state", "input"]
   static values = { delay: { type: Number, default: 200 } }
 
+  syncState() {
+    const state = document.getElementById("gallery-state")
+    if (!state) return
+    for (const field of this.stateTargets) {
+      field.value = state.dataset[field.name] || ""
+      field.disabled = !field.value
+    }
+  }
+
   submit() {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => {
-      const state = document.getElementById("gallery-state")
-      if (state) {
-        for (const field of this.stateTargets) {
-          field.value = state.dataset[field.name] || ""
-          field.disabled = !field.value
-        }
-      }
+      this.syncState()
+      // Replace history on debounced typing so Back doesn't replay partial keystrokes.
+      const prev = this.element.dataset.turboAction
+      this.element.dataset.turboAction = "replace"
       this.element.requestSubmit()
+      this.element.dataset.turboAction = prev || "advance"
     }, this.delayValue)
+  }
+
+  submitNow() {
+    clearTimeout(this.timer)
+    this.syncState()
+  }
+
+  keydown(event) {
+    if (event.key !== "Escape") return
+    if (this.inputTarget.value) {
+      event.preventDefault()
+      this.inputTarget.value = ""
+      this.submit()
+    } else {
+      this.inputTarget.blur()
+    }
   }
 
   shortcut(event) {

@@ -16,6 +16,13 @@ class ApplicationController < ActionController::Base
     @catalog ||= Catalog.current
   end
 
+  def set_public_cache(max_age: 300, swr: 3600, extra_etag: nil)
+    etag = [ catalog.generated_at, extra_etag ].compact
+    is_stale = stale?(etag: etag, public: true)
+    response.headers["Cache-Control"] = "public, max-age=#{max_age}, stale-while-revalidate=#{swr}"
+    is_stale
+  end
+
   SUGGESTIONS = 3
 
   # For a mistyped or renamed theme or artist address: the listed ones spelled most like it.

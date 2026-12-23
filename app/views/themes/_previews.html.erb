@@ -1,207 +1,116 @@
-<%# A stock Omarchy desktop drawn from the theme's palette (--p-*, see PaletteHelper).
-    Mirrors the previews omacom/omarchy (quattro) captures for its own themes: a transparent
-    26px shell bar over the wallpaper, 2px window borders, 10px gaps, no title bars, and four
-    tiles — Neovim (aether.nvim + lualine), btop, foot running bash + Starship + eza, and Folio
-    (focused). The wallpaper is a gradient of the palette: the catalog publishes no backgrounds.
-    Fixed pixel sizes; below md the frame keeps its 780px layout and is scaled down to the width
-    available (fit_controller.js sets --fit-scale), so the whole desktop shows on a phone. %>
-<% mono = "font-mono text-[11px] leading-[1.5]"
-   folder = ->(cls = "") { %(<svg viewBox="0 0 16 16" class="inline-block size-[1em] shrink-0 translate-y-[0.1em] #{cls}" fill="currentColor" aria-hidden="true"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h3.6l1.5 1.5h5.9A1.5 1.5 0 0 1 15 5v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5z"/></svg>).html_safe }
-   outline = ->(path, cls = "") { %(<svg viewBox="0 0 16 16" class="inline-block size-[1.1em] shrink-0 #{cls}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">#{path}</svg>).html_safe }
-   folder_o = '<path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5z"/>'
-   file_o = '<path d="M4 1.5h5l3.5 3.5v9.5H4z"/><path d="M9 1.5V5h3.5M6 8.5h4M6 11h4"/>'
-   image_o = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3.5 3.5"/>'
-   chevron = '<path d="m6 3.5 4.5 4.5L6 12.5"/>'
-   logo = %(<svg viewBox="0 0 1200 1200" class="size-3 shrink-0" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/></svg>).html_safe %>
-<div class="relative overflow-hidden max-md:aspect-[16/10]" role="img" aria-label="Mock Omarchy desktop using <%= theme.name %> colors" data-controller="fit" data-fit-width-value="780">
-  <div class="aspect-[16/10] overflow-hidden max-md:absolute max-md:top-0 max-md:left-0 max-md:w-[780px] max-md:origin-top-left max-md:[scale:var(--fit-scale,1)] md:relative border border-border text-(--p-foreground) <%= mono %>"
-       aria-hidden="true"
+<%# A stock Omarchy desktop in the theme's palette (--p-*, see PaletteHelper), measured off the real
+    one: a 1536x960 screen (1920x1200 at 1.25) with the shell bar and four tiled windows, scaled down
+    to the width available. Every size below is a logical pixel of that screen: a 26px bar, windows
+    with 2px borders and 10px gaps, foot's 14px padding and 7x16.5 cell. Neovim, btop and bash are
+    real screens (DesktopHelper); Folio, focused, follows its QML (32px rows, 34px places, line icons
+    on a 24 grid). The wallpaper is a gradient of the palette: the catalog publishes no backgrounds.
+    Decoration only: aria-hidden keeps its text from screen readers, so put nothing focusable in it. %>
+<% bar_icons = {
+     robot: "M229 142H218Q218 121 208 103Q198 86 180 76Q162 65 142 65H131V52Q136 49 139 44Q142 39 142 33Q142 24 136 18Q129 11 120 11Q111 11 104 18Q98 24 98 33Q98 39 101 44Q104 49 109 52V65H98Q78 65 60 76Q42 86 32 103Q22 121 22 142H11Q7 142 3 145Q0 148 0 153V185Q0 190 3 193Q7 196 11 196H22V207Q22 216 28 222Q35 229 44 229H196Q205 229 212 222Q218 216 218 207V196H229Q233 196 237 193Q240 190 240 185V153Q240 148 237 145Q233 142 229 142ZM84 175Q83 175 71 162L58 175L45 162Q45 162 71 136L96 162ZM182 175 169 162 156 175 144 162Q144 162 169 136L195 162Z",
+     bluetooth: "M162 172 140 194V149ZM140 46 162 68 140 91ZM196 68 128 0H116V91L61 36L44 53L111 120L44 187L61 204L116 149V240H128L196 172L145 120Z",
+     volume: "M200 36Q219 51 229 73Q240 95 240 120Q240 145 229 167Q219 189 200 204Q197 206 193 206Q190 205 187 203Q185 200 186 196Q186 192 189 190Q204 177 213 159Q222 141 222 120Q222 99 213 81Q204 63 189 50Q186 48 186 44Q185 40 187 37Q190 35 193 34Q197 34 200 36ZM177 64Q190 74 197 89Q204 103 204 120Q204 137 197 151Q190 166 177 176Q174 178 171 178Q167 177 165 175Q162 172 163 168Q163 164 166 162Q186 146 186 120Q186 94 166 78Q163 76 163 72Q162 68 165 66Q167 63 171 62Q174 62 177 64ZM155 92Q168 103 168 120Q168 137 155 148Q152 150 148 150Q144 150 142 147Q140 144 140 140Q141 136 143 134Q150 128 150 120Q150 112 143 106Q141 104 140 100Q140 96 142 93Q144 90 148 90Q152 90 155 92ZM113 37Q120 40 120 48V192Q120 200 113 203Q106 206 100 201L49 156H24Q14 156 7 149Q0 142 0 132V108Q0 98 7 91Q14 84 24 84H49L100 39Q106 34 113 37Z",
+     ethernet: "M60 150H84V186H108V150H132V186H156V150H180V186H204V78H156V42H84V78H36V186H60ZM28 6H212Q224 6 232 14Q240 23 240 35V206Q240 218 232 226Q224 234 212 234H28Q16 234 8 226Q0 218 0 206V35Q0 23 8 14Q16 6 28 6Z",
+     monitor: "M218 163H22V33H218ZM218 11H22Q13 11 6 18Q0 24 0 33V163Q0 173 6 179Q13 185 22 185H98V207H77V229H163V207H142V185H218Q227 185 234 179Q240 173 240 163V33Q240 24 234 18Q227 11 218 11Z",
+     globe: "M191 185Q189 178 182 173Q176 168 168 168H156V132Q156 127 153 123Q149 120 144 120H72V96H96Q101 96 105 92Q108 89 108 84V60H132Q142 60 149 53Q156 46 156 36V31Q183 42 200 66Q216 90 216 120Q216 138 210 155Q203 172 191 185ZM108 215Q85 212 65 199Q46 185 35 165Q24 144 24 120Q24 109 27 99L84 156V168Q84 178 91 185Q98 192 108 192ZM120 0Q96 0 74 9Q52 18 35 35Q18 52 9 74Q0 96 0 120Q0 144 9 166Q18 188 35 205Q52 222 74 231Q96 240 120 240Q144 240 166 231Q188 222 205 205Q222 188 231 166Q240 144 240 120Q240 96 231 74Q222 52 205 35Q188 18 166 9Q144 0 120 0Z",
+     cloud: "M0 146Q0 126 12 111Q25 95 44 91Q50 67 69 52Q88 36 112 36Q136 36 155 51Q173 66 179 89H182Q198 89 211 97Q225 104 232 117Q240 130 240 146Q240 161 233 174Q226 187 213 195Q200 203 185 204H56Q33 202 16 186Q0 169 0 146ZM20 146Q20 161 30 172Q41 183 56 184H185Q199 184 210 172Q221 161 221 146Q221 131 209 120Q198 109 182 109H164Q162 109 162 106L161 100Q159 81 145 69Q131 56 112 56Q93 56 79 69Q65 81 63 100L62 106Q62 108 60 109H54Q39 110 30 121Q20 132 20 146Z"
+   }
+   folio_icons = {
+     folder: "M3 6h7l2 2h9v11H3z",
+     file: "M6 3h8l4 4v14H6zM14 3v4h4",
+     documents: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+     downloads: "M12 4v11M7 10l5 5 5-5M4 20h16",
+     pictures: "M3 5h18v14h-18zM3 16l5-5 4 4 3-3 6 6M14.5 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
+     music: "M9 17V5l11-2v12M4 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15 15a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+     videos: "M3 5h18v14h-18zM10 9v6l5-3z",
+     back: "M15 6l-6 6 6 6",
+     forward: "M9 6l6 6-6 6",
+     help: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 16.5v.2",
+     columns: "M3 4h18v16h-18zM9 4v16M15 4v16",
+     sort: "M6 4v16M3 17l3 3 3-3M12 11l3-7 3 7M13.2 8.4h3.6M12 14h6l-6 6h6"
+   }
+   bar_icon = ->(name, x) {
+     tag.svg(tag.path(d: bar_icons.fetch(name)), viewBox: "0 0 240 240", fill: "currentColor", class: "absolute top-[7px] size-3", style: "left: #{x - 6}px")
+   }
+   line_icon = ->(name, size, cls = "") {
+     tag.svg(tag.path(d: folio_icons.fetch(name)), viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor",
+             "stroke-width": (1.6 * 24 / size).round(2), "stroke-linecap": "square", class: "shrink-0 #{cls}")
+   }
+   window = "absolute overflow-hidden border-2 bg-(--p-background)"
+   terminal = "m-3.5 text-[12px] leading-[16.5px] tracking-[-0.2px] whitespace-pre"
+   cursor = "box-border h-[16.5px] w-[7px] border border-(--p-cursor)"
+   # Folio's quieter text, and the tint of what is selected.
+   secondary = "text-(--p-foreground)/65"
+   selected = "bg-(--p-accent)/18" %>
+<div class="@container relative aspect-[16/10] overflow-hidden border border-border" aria-hidden="true" data-controller="fit" data-fit-width-value="1536">
+  <div class="desktop-mock absolute top-0 left-0 h-[960px] w-[1536px] origin-top-left text-(--p-foreground) select-none"
        style="<%= palette_style(theme) %>; background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--p-accent) 45%, var(--p-background)), transparent 60%), radial-gradient(90% 80% at 10% 100%, color-mix(in oklab, var(--p-magenta) 30%, var(--p-background)), transparent 65%), linear-gradient(160deg, var(--p-dark-background), var(--p-darker-background))"
        data-preview="desktop">
 
-    <%# Shell bar, transparent over the wallpaper: menu glyph + workspaces | modules calling
-        attention to themselves ([bar] active = red), clock, weather | tray %>
-    <div class="flex h-[26px] items-center gap-3 px-3 text-[11px] [&_svg]:shrink-0" data-preview="bar">
-      <%= logo %>
-      <span class="flex items-center gap-2.5 tabular-nums">
-        <span class="size-[0.85em] rounded-[3px] bg-(--p-foreground)" aria-label="workspace 1, focused"></span>
-        <% 2.upto(5) do |n| %><span class="text-(--p-muted)"><%= n %></span><% end %>
-      </span>
-      <span class="mx-auto flex items-center gap-2.5 [&_svg]:size-3 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2">
-        <span class="flex items-center gap-2 text-(--p-red)">
-          <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>
-          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
-          <svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2"/></svg>
-        </span>
-        <span>Wednesday 10:34 PM</span>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>
-      </span>
-      <span class="flex items-center gap-2.5 [&_svg]:size-3 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2">
-        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01M5 6h.01M12 6h.01M19 6h.01M5 18h.01M12 18h.01M19 18h.01"/></svg>
-        <svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </span>
+    <%# The shell bar, with its opaque background: menu and workspaces | clock, Elsewhen, weather |
+        tray, agents, Bluetooth, audio, network, display. Icons are 12px, 27px apart. %>
+    <div class="absolute inset-x-0 top-0 h-[26px] bg-(--p-background) text-[12px] leading-[26px]" data-preview="bar">
+      <svg viewBox="0 0 1200 1200" class="absolute top-[7px] left-[15.5px] size-3" fill="currentColor"><path fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/></svg>
+      <span class="absolute top-[7px] left-[39px] size-3 rounded-[3px] bg-current"></span>
+      <% (2..5).each do |n| %><span class="absolute w-[20px] text-center opacity-50" style="left: <%= 34.5 + (n - 1) * 21 %>px"><%= n %></span><% end %>
+      <span class="absolute inset-x-0 text-center">Wednesday 22:34</span>
+      <%= bar_icon.(:globe, 841.5) %><%= bar_icon.(:cloud, 862.5) %>
+      <%= tag.svg(tag.path(d: folio_icons[:back]), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2.2, class: "absolute top-px size-6", style: "left: 1367.5px") %>
+      <% %i[robot bluetooth volume ethernet monitor].each_with_index do |name, i| %><%= bar_icon.(name, 1406.5 + i * 27) %><% end %>
     </div>
 
-    <div class="grid h-[calc(100%-26px)] grid-cols-2 grid-rows-2 gap-2.5 px-2.5 pb-2.5" data-preview="windows">
+    <div class="<%= window %> top-[36px] left-[10px] h-[452px] w-[753px] border-(--p-inactive-border)" data-preview="editor">
+      <div class="<%= terminal %>"><%= terminal_screen(:nvim) %></div>
+      <span class="<%= cursor %> absolute top-[14px] left-[70px]"></span>
+    </div>
 
-      <%# Neovim: aether.nvim colors, lualine (mode and clock in the accent) %>
-      <div class="flex flex-col overflow-hidden border-2 border-(--p-inactive-border) bg-(--p-background)" data-preview="editor">
-        <% k = "font-bold text-(--p-bright-magenta)"; fn = "font-bold text-(--p-blue)"; str = "text-(--p-green)"; num = "text-(--p-orange)"
-           const = "text-(--p-bright-yellow)"; prop = "text-(--p-bright-cyan)"; param = "text-(--p-cyan)"; punct = "text-(--p-punct)"; cm = "italic text-(--p-muted)"
-           lines = [
-             %(<span class="#{cm}">-- Apply a theme and restart the apps that read it</span>),
-             %(<span class="#{k}">local</span> Theme <span class="#{punct}">=</span> <span class="#{fn}">require</span><span class="#{punct}">(</span><span class="#{str}">"omarchy.theme"</span><span class="#{punct}">)</span>),
-             "",
-             %(<span class="#{k}">function</span> Theme<span class="#{punct}">.</span><span class="#{fn}">apply</span><span class="#{punct}">(</span><span class="#{param}">name</span><span class="#{punct}">,</span> <span class="#{param}">opts</span><span class="#{punct}">)</span>),
-             %(  opts <span class="#{punct}">=</span> opts <span class="#{k}">or</span> <span class="#{punct}">{</span> <span class="#{prop}">retries</span> <span class="#{punct}">=</span> <span class="#{num}">3</span><span class="#{punct}">,</span> <span class="#{prop}">timeout</span> <span class="#{punct}">=</span> <span class="#{num}">1.5</span> <span class="#{punct}">}</span>),
-             %(  <span class="#{k}">if not</span> name <span class="#{k}">then</span>),
-             %(    <span class="#{k}">return</span> <span class="#{const}">nil</span><span class="#{punct}">,</span> <span class="#{str}">"missing theme name"</span>),
-             %(  <span class="#{k}">end</span>),
-             %(  <span class="#{k}">return</span> Theme<span class="#{punct}">.</span><span class="#{fn}">load</span><span class="#{punct}">(</span>name<span class="#{punct}">,</span> opts<span class="#{punct}">.</span><span class="#{prop}">retries</span><span class="#{punct}">)</span>),
-             %(<span class="#{k}">end</span>),
-             "",
-             %(<span class="#{k}">return</span> Theme)
-           ]
-           current = 1 %>
-        <div class="flex-1 overflow-hidden pt-1.5">
-          <% lines.each_with_index do |code, i| %>
-            <div class="flex whitespace-pre">
-              <span class="w-9 shrink-0 pr-3 text-right select-none <%= i + 1 == current ? 'font-bold text-(--p-bright-foreground)' : 'text-(--p-muted)' %>"><%= i + 1 %></span>
-              <span><% if i + 1 == current %><span class="inline-block h-[1.05em] w-[0.6em] translate-y-[0.2em] bg-(--p-cursor) align-baseline"></span><% end %><%= code.html_safe %></span>
+    <div class="<%= window %> top-[36px] left-[773px] h-[452px] w-[753px] border-(--p-inactive-border)" data-preview="btop">
+      <div class="<%= terminal %>"><%= terminal_screen(:btop) %></div>
+    </div>
+
+    <div class="<%= window %> top-[498px] left-[10px] h-[452px] w-[753px] border-(--p-inactive-border)" data-preview="terminal">
+      <div class="<%= terminal %>"><%= terminal_screen(:shell, slug: theme.slug) %><span class="<%= cursor %> inline-block align-top"></span></div>
+    </div>
+
+    <div class="<%= window %> top-[498px] left-[773px] h-[452px] w-[753px] border-(--p-accent) text-[13px]" data-preview="files">
+      <div class="flex h-[60px] items-center border-b border-(--p-foreground)/22 pr-5 pl-[26px] text-[14px]">
+        <span class="<%= secondary %> flex shrink-0 gap-[10px]">~ <span class="text-(--p-foreground)/35">/</span> themes <span class="text-(--p-foreground)/35">/</span></span><b class="ml-[10px] min-w-0 truncate"><%= theme.slug %></b>
+        <span class="ml-auto flex gap-[10px] text-(--p-foreground)/35"><%= line_icon.(:back, 18) %><%= line_icon.(:forward, 18) %></span>
+      </div>
+
+      <div class="absolute top-[60px] bottom-0 left-0 w-[191px] border-r border-(--p-foreground)/12">
+        <div class="<%= secondary %> absolute top-[19px] left-[26px] text-[11px] leading-4 tracking-[1px]">HOME</div>
+        <div class="absolute inset-x-3 top-[42px] h-[292px] space-y-px overflow-hidden">
+          <% [ [ "Documents", :documents ], [ "Downloads", :downloads ], [ "Music", :music ], [ "Pictures", :pictures ], [ "Projects", :folder ],
+               [ "Themes", :folder ], [ "Videos", :videos ], [ "Work", :folder ] ].each do |name, glyph| %>
+            <div class="flex h-[34px] items-center gap-[14px] pl-[14px] <%= selected if name == "Themes" %>"><%= line_icon.(glyph, 18) %><%= name %></div>
+          <% end %>
+        </div>
+        <div class="absolute top-[354px] left-[56px] flex gap-[14px] text-(--p-foreground)/40"><%= line_icon.(:help, 16) %><%= line_icon.(:columns, 16) %><%= line_icon.(:sort, 16) %></div>
+      </div>
+
+      <% columns = [
+           [ [ "backgrounds", :folder ], [ "colors.toml", :documents ], [ "icons.theme", :documents ], [ "LICENSE", :documents ], [ "neovim.lua", :documents ],
+             [ "preview.png", :preview ], [ "README.md", :documents ], [ "shell.toml", :documents ] ],
+           [ [ "1-#{theme.slug}.png", :pictures ], [ "2-#{theme.slug}.png", :pictures ] ]
+         ] %>
+      <% columns.each_with_index do |rows, column| %>
+        <div class="absolute top-[76px] bottom-0 w-[261px] border-r border-(--p-foreground)/10" style="left: <%= 191 + column * 261 %>px">
+          <% rows.each_with_index do |(name, glyph), row| %>
+            <% current = column.zero? && row.zero? %>
+            <div class="mx-1 flex h-8 items-center gap-3 px-2.5 <%= selected if current %>">
+              <span class="flex size-5 shrink-0 items-center justify-center <%= glyph == :folder ? "text-(--p-accent)" : secondary %>">
+                <% if glyph == :preview && theme.image %>
+                  <%= image_tag theme.image, alt: "", width: 20, height: 11, loading: "lazy", class: "w-5" %>
+                <% else %>
+                  <%= line_icon.(glyph == :preview ? :pictures : glyph, 16) %>
+                <% end %>
+              </span>
+              <span class="min-w-0 flex-1 truncate <%= "text-(--p-accent)" if current %>"><%= name %></span>
+              <%= line_icon.(:forward, 12, secondary) if glyph == :folder %>
             </div>
           <% end %>
         </div>
-        <div class="flex items-center gap-2 overflow-hidden whitespace-nowrap bg-(--p-background) text-[10px]">
-          <span class="bg-(--p-accent) px-2 font-bold text-(--p-darker-background)">NORMAL</span>
-          <span>⎇ main</span>
-          <span class="text-(--p-muted)">$</span>
-          <span class="min-w-0 flex-1 truncate font-bold">lua/omarchy/theme.lua</span>
-          <span class="text-(--p-accent)">⬡ 12</span>
-          <span>Top</span>
-          <span>1:1</span>
-          <span class="bg-(--p-accent) px-2 text-(--p-darker-background)">◷ 22:34</span>
-        </div>
-      </div>
-
-      <%# btop with Omarchy's btop.theme.tpl: cpu box magenta, mem green, net red, proc accent;
-          graphs run cyan → blue → magenta; key letters in hi_fg (accent) %>
-      <% box = "relative border border-current"; title = "absolute -top-[0.75em] left-2 whitespace-pre bg-(--p-background) px-1 text-(--p-foreground)"
-         hi = "text-(--p-accent)"; graph = %w[cyan cyan blue blue magenta]
-         spark = ->(s) { s.chars.each_with_index.map { |c, i| %(<span style="color: var(--p-#{graph[i * graph.size / s.size]})">#{c}</span>) }.join.html_safe }
-         meter = ->(pct, color) { %(<span class="inline-block h-[0.55em] w-12 bg-(--p-selection) align-middle"><span class="block h-full" style="width: #{pct}%; background: var(--p-#{color})"></span></span>).html_safe } %>
-      <div class="grid grid-cols-[2fr_3fr] grid-rows-[minmax(0,11fr)_minmax(0,7fr)_minmax(0,8fr)] gap-x-1.5 gap-y-2.5 overflow-hidden border-2 border-(--p-inactive-border) bg-(--p-background) px-2 pt-3 pb-1.5 text-[8px] leading-[1.35] lg:text-[9px] lg:leading-[1.3]" data-preview="btop">
-        <div class="<%= box %> col-span-2 flex gap-2 p-1.5 text-(--p-magenta)">
-          <span class="<%= title %>"><span class="<%= hi %>">¹</span>cpu <span class="text-(--p-magenta)">─</span> <span class="<%= hi %>">m</span>enu <span class="text-(--p-magenta)">─</span> <span class="<%= hi %>">p</span>reset *</span>
-          <div class="flex min-w-0 flex-1 flex-col justify-end overflow-hidden text-[1.2em] leading-[1.05] whitespace-pre">
-            <div><%= spark.("⠀⠀⠀⠀⢀⠀⠀⠀⠀⠀⢀⣀⠀⠀⠀⠀⠀⠀⢀⣴⡄⠀⠀⠀⣀⠀⠀⠀⠀") %></div>
-            <div><%= spark.("⣀⣀⣠⣴⣿⣦⣀⣀⣠⣶⣿⣿⣦⣄⣀⣀⣤⣾⣿⣿⣿⣦⣤⣴⣿⣷⣄⣀⣀") %></div>
-            <div class="mt-1 text-[0.85em] text-(--p-foreground)">up 00:33:51</div>
-          </div>
-          <div class="<%= box %> shrink-0 self-start px-1.5 py-1 text-(--p-magenta) [&>div]:whitespace-pre">
-            <div class="text-(--p-foreground)"><b>CPU</b> <%= meter.(19, "cyan") %> <span class="text-(--p-light-foreground)"> 19%</span> <span class="text-(--p-green)">53°C</span></div>
-            <% [[0, 14, 37], [1, 17, 37], [2, 15, 48], [3, 23, 48]].each do |c, pct, temp| %>
-              <div class="text-(--p-foreground)">C<%= c %> <span class="text-(--p-light-foreground)"><%= pct.to_s.rjust(3) %>%</span> <span class="<%= temp > 45 ? 'text-(--p-yellow)' : 'text-(--p-green)' %>"><%= temp %>°C</span>  C<%= c + 4 %> <span class="text-(--p-light-foreground)"><%= (pct / 2 + 4).to_s.rjust(3) %>%</span> <span class="text-(--p-green)">34°C</span></div>
-            <% end %>
-            <div class="text-right text-(--p-foreground)">Load avg: 1.57 0.90</div>
-          </div>
-        </div>
-        <div class="<%= box %> p-1.5 pt-2 text-(--p-green)">
-          <span class="<%= title %>"><span class="<%= hi %>">²</span>mem</span>
-          <% [["Total:", "31.1 GiB", nil], ["Used", "6.17 GiB", "green"], ["Avail", "24.9 GiB", "yellow"], ["Cache", "4.91 GiB", "blue"]].each do |label, value, color| %>
-            <div class="flex justify-between gap-1 text-(--p-foreground)"><span><%= label %></span><% if color %><%= meter.(label == "Avail" ? 80 : 20, color) %><% end %><span><%= value %></span></div>
-          <% end %>
-        </div>
-        <div class="<%= box %> row-span-2 p-1.5 pt-2 text-(--p-accent)">
-          <span class="<%= title %>"><span class="<%= hi %>">⁴</span>proc <span class="text-(--p-accent)">─</span> <span class="<%= hi %>">f</span>ilter <span class="text-(--p-accent)">─</span> <span class="<%= hi %>">t</span>ree</span>
-          <div class="h-full overflow-hidden [&>div]:whitespace-pre">
-          <div class="font-bold text-(--p-foreground)">    Pid: Program:   User:   MemB   Cpu%</div>
-          <% procs = [["116212", "quickshell", "user", " 600M", "70.7"], ["  1460", "Hyprland", "user", " 300M", "11.0"], ["113728", "nvim", "user", "  61M", " 3.0"],
-                      ["114737", "folio", "user", " 279M", " 3.0"], ["113719", "foot", "user", "  22M", " 2.5"], ["   227", "nv_mem_p", "root", "   0B", " 0.5"],
-                      ["  1620", "owed", "user", " 3.7M", " 0.5"], ["   965", "kworker/", "root", "   0B", " 0.5"], ["114363", "btop", "user", "  34M", " 0.0"]] %>
-          <% procs.each_with_index do |(pid, prog, user, mem, cpu), i| %>
-            <div class="<%= i.zero? ? 'bg-(--p-selection) text-(--p-accent)' : (user == 'root' ? 'text-(--p-muted)' : 'text-(--p-foreground)') %>"><%= pid %> <%= prog.ljust(10) %> <%= user.ljust(5) %> <%= mem %>  <span style="color: var(--p-<%= cpu.to_f > 10 ? 'magenta' : (cpu.to_f > 1 ? 'blue' : 'cyan') %>)"><%= cpu %></span></div>
-          <% end %>
-          </div>
-          <div class="absolute right-1.5 bottom-0.5 text-(--p-foreground)">0/449</div>
-        </div>
-        <div class="<%= box %> p-1.5 pt-2 text-(--p-red)">
-          <span class="<%= title %>"><span class="<%= hi %>">³</span>net</span>
-          <div class="flex gap-2">
-            <div class="flex-1 self-end overflow-hidden text-[1.2em] leading-[1.05] whitespace-pre"><%= spark.("⣀⣀⣴⣀⣀⣀⡀⣀⣀") %></div>
-            <div class="text-(--p-foreground) [&>div]:whitespace-pre">
-              <div>▼ <span class="text-(--p-yellow)">60 Byte/s</span></div>
-              <div>▼ Total: 266 MiB</div>
-              <div>▲ <span class="text-(--p-green)">0 Byte/s</span></div>
-              <div>▲ Total: 17.6 MiB</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <%# foot (14px padding) running bash + Starship (config/starship.toml): repo root bold cyan,
-          branch italic cyan, status cyan, ❯ bold cyan, blank line between commands. `ls` is
-          `eza -lh --group-directories-first --icons=auto`, colored as eza's default theme; bright black = muted. %>
-      <div class="overflow-hidden border-2 border-(--p-inactive-border) bg-(--p-background) p-3.5" data-preview="terminal">
-        <% prompt = capture do %>
-          <b class="text-(--p-cyan)"><%= theme.slug %></b> <i class="text-(--p-cyan)">main</i> <span class="text-(--p-cyan)">!</span> <b class="text-(--p-cyan)">❯</b>
-        <% end %>
-        <% y = "text-(--p-yellow)"; r = "text-(--p-red)"; g = "text-(--p-green)"; b = "text-(--p-blue)"; m = "text-(--p-muted)"
-           perm = ->(bits, bold_user) { bits.chars.each_with_index.map { |c, i|
-             cls = case c
-                   when "r" then y
-                   when "w" then r
-                   when "x" then g
-                   else m
-                   end
-             cls = "font-bold #{cls}" if (bold_user && i < 3) || c == "-"
-             %(<span class="#{cls}">#{c}</span>)
-           }.join.html_safe }
-           rows = [
-             { dir: true, bits: "rwxr-xr-x", size: "-", date: " 9 Dec 22:33", name: "backgrounds" },
-             { dir: true, bits: "rwxr-xr-x", size: "-", date: " 9 Dec 22:33", name: "extras" },
-             { bits: "rw-r--r--", size: "1.2k", date: " 9 Dec 22:33", name: "colors.toml" },
-             { bits: "rw-r--r--", size: "1.1k", date: " 8 Dec 09:11", name: "LICENSE" },
-             { bits: "rw-r--r--", size: "861k", date: " 8 Dec 09:11", name: "preview.png", name_class: "text-(--p-magenta)" },
-             { bits: "rw-r--r--", size: "312", date: " 7 Dec 18:02", name: "README.md", name_class: "font-bold underline text-(--p-yellow)" }
-           ] %>
-        <div><%= prompt %> ls</div>
-        <% rows.each do |row| %>
-          <div class="whitespace-pre"><span class="<%= row[:dir] ? "font-bold #{b}" : '' %>"><%= row[:dir] ? "d" : "." %></span><%= perm.(row[:bits], !row[:dir]) %> <span class="<%= row[:size] == "-" ? "font-bold #{m}" : (row[:size] =~ /[a-z]$/ ? "font-bold #{g}" : g) %>"><%= row[:size].rjust(4) %></span> <span class="font-bold <%= y %>">omarchy</span> <span class="<%= b %>"><%= row[:date] %></span> <% if row[:dir] %><span class="font-bold <%= b %>"><%= folder.() %> <%= row[:name] %></span><% else %><span class="<%= row[:name_class] %>"><%= outline.(row[:name] == "preview.png" ? image_o : file_o, "translate-y-[0.15em]") %> <%= row[:name] %></span><% end %></div>
-        <% end %>
-        <div class="h-[1.5em]"></div>
-        <div><%= prompt %> omarchy theme set <%= theme.slug %></div>
-        <div class="h-[1.5em]"></div>
-        <div><%= prompt %> <span class="inline-block h-[1.05em] w-[0.6em] translate-y-[0.2em] bg-(--p-cursor)"></span></div>
-      </div>
-
-      <%# Folio, focused (accent border): breadcrumb, places sidebar, Miller columns. Selection is the
-          shell's selected state (foreground at 18%); the open folder is tinted with the accent. %>
-      <div class="flex flex-col overflow-hidden border-2 border-(--p-accent) bg-(--p-background) font-sans text-[11px]" data-preview="files">
-        <div class="border-b border-(--p-foreground)/15 px-4 py-2.5 font-mono"><span class="text-(--p-muted)">~ / themes /</span> <b><%= theme.slug %></b></div>
-        <div class="flex min-h-0 flex-1">
-          <div class="w-[30%] shrink-0 space-y-0.5 border-r border-(--p-foreground)/15 px-2 py-2">
-            <div class="px-2 pb-1 font-mono text-[9px] tracking-widest text-(--p-muted)">HOME</div>
-            <% [["Documents", file_o], ["Downloads", '<path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 14h11"/>'], ["Pictures", image_o], ["Themes", folder_o], ["Projects", folder_o], ["Work", folder_o]].each do |name, icon| %>
-              <div class="flex items-center gap-2 rounded-sm px-2 py-[3px] <%= 'bg-(--p-foreground)/18' if name == 'Themes' %>"><%= outline.(icon, "text-(--p-foreground)/80") %><span class="truncate"><%= name %></span></div>
-            <% end %>
-          </div>
-          <div class="w-[38%] shrink-0 space-y-0.5 border-r border-(--p-foreground)/15 px-1.5 py-2">
-            <% [["backgrounds", folder_o, true], ["extras", folder_o, true], ["colors.toml", file_o, false], ["LICENSE", file_o, false], ["preview.png", image_o, false], ["README.md", file_o, false]].each_with_index do |(name, icon, dir), i| %>
-              <div class="flex items-center gap-2 rounded-sm px-2 py-[3px] <%= 'bg-[color-mix(in_oklab,var(--p-accent)_28%,var(--p-background))]' if i.zero? %>"><%= outline.(icon, "text-(--p-foreground)/80") %><span class="flex-1 truncate"><%= name %></span><%= outline.(chevron, "size-[0.9em] text-(--p-muted)") if dir %></div>
-            <% end %>
-          </div>
-          <div class="min-w-0 flex-1 space-y-0.5 px-1.5 py-2">
-            <% %w[1-dawn.webp 2-dusk.webp 3-night.webp intros].each do |name| %>
-              <div class="flex items-center gap-2 rounded-sm px-2 py-[3px]"><%= outline.(name == "intros" ? folder_o : image_o, "text-(--p-foreground)/80") %><span class="flex-1 truncate"><%= name %></span><%= outline.(chevron, "size-[0.9em] text-(--p-muted)") if name == "intros" %></div>
-            <% end %>
-          </div>
-        </div>
-      </div>
+      <% end %>
     </div>
   </div>
 </div>

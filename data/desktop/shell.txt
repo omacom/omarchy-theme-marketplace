@@ -1,0 +1,15 @@
+
+«cyan b»%{slug} «cyan i»main «cyan b»❯ «»ls
+«u»Permissions«» «u»Size«» «u»User«» «u»Date Modified«» «u»Name«»
+«blue b»d«yellow b»r«red b»w«green b»x«yellow»r«muted b»-«green»x«yellow»r«muted b»-«green»x     «muted b»- «yellow b»taha  «blue»9 Dec 22:33   «blue b»backgrounds«»
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--   «green»412 «yellow b»taha  «blue»9 Dec 22:33  «» colors.toml
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--    «green»96 «yellow b»taha  «blue»9 Dec 22:33  «» icons.theme
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--  «green b»1.1k «yellow b»taha  «blue»9 Dec 22:33  «» LICENSE
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--   «green»214 «yellow b»taha  «blue»9 Dec 22:33  «yellow» «yellow b»neovim.lua«»
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--  «green b»881k «yellow b»taha  «blue»9 Dec 22:33  «magenta» preview.png«»
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--  «green b»1.2k «yellow b»taha  «blue»9 Dec 22:33  «yellow»󰂺 «yellow b u»README.md«»
+.«yellow b»r«red b»w«muted b»-«yellow»r«muted b»--«yellow»r«muted b»--   «green»530 «yellow b»taha  «blue»9 Dec 22:33  «» shell.toml
+
+«cyan b»%{slug} «cyan i»main «cyan b»❯ «»omarchy theme set %{slug}
+
+«cyan b»%{slug} «cyan i»main «cyan b»❯ «»

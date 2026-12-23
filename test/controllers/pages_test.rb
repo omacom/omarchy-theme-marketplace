@@ -223,7 +223,11 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-preview=editor]"
     assert_select "[data-preview=btop]"
     assert_select "[data-preview=files]"
-    assert_select "[data-preview=desktop]"
+    assert_select "[aria-hidden=true] > [data-preview=desktop]" # decoration, not content for screen readers
+    assert_select "[data-preview=desktop]" do
+      assert_select "a, button, input, [tabindex]", count: 0 # nothing focusable inside aria-hidden
+    end
+    assert_select "[data-preview=btop] span[style*='--p-magenta']"
     assert_select "[style*='--p-accent: #']"
     assert_select "body[style*='--primary: light-dark(']"
     assert_select "[data-controller=copy]", minimum: 2

@@ -29,10 +29,8 @@ module PaletteHelper
     "cursor" => "var(--p-bright-foreground)"
   }.freeze
 
-  # Blends the generated Neovim colorscheme and Hyprland use; not palette keys.
+  # Colors Hyprland uses that are not palette keys.
   EXTRA = {
-    "cursorline" => "color-mix(in oklab, var(--p-foreground) 20%, var(--p-background))",
-    "punct" => "color-mix(in oklab, var(--p-foreground) 50%, var(--p-background))",
     "inactive-border" => "rgba(89, 89, 89, 0.67)"
   }.freeze
 

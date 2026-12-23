@@ -1,0 +1,25 @@
+    «orange b»1   «cyan i»#!/bin/bash«»
+    «muted»2«»
+    «muted»3   «muted i»# omarchy:summary=Apply an Omarchy theme«»
+    «muted»4   «muted i»# omarchy:args=<theme-name>«»
+    «muted»5   «muted i»# omarchy:complete=omarchy-theme-list --folders«»
+    «muted»6   «muted i»# omarchy:examples=omarchy theme list | omarchy theme set "Tokyo Night"«»
+    «muted»7«»
+    «muted»8   «bright-magenta»if «foreground/background:50»[[ «»-z «bright-blue»$«»1 «foreground/background:50»]]; «bright-magenta»then«»
+    «muted»9   «muted»│ «cyan b»echo «green»"Usage: omarchy-theme-set <theme-name>"«»
+   «muted»10   «muted»│ «cyan b»exit «orange»1«»
+   «muted»11   «bright-magenta»fi«»
+   «muted»12«»
+   «muted»13   «bright-yellow»CURRENT_THEME_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/current/theme"«»
+   «muted»14   «bright-yellow»CURRENT_THEME_NAME_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/current/theme.name"«»
+   «muted»15   «bright-yellow»NEXT_THEME_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/current/next-theme"«»
+   «muted»16   «bright-yellow»CURRENT_BACKGROUND_LINK«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/current/background"«»
+   «muted»17   «bright-yellow»THEME_BACKGROUND_STATE_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/theme-backgrounds"«»
+   «muted»18   «bright-yellow»BACKGROUND_TRANSITION_CACHE«»=«green»"«bright-blue»$«b»HOME«green»/.cache/omarchy/background-transitions"«»
+   «muted»19   «bright-yellow»THEME_SET_LOCK«»=«green»"«bright-blue»${«bright-yellow»XDG_RUNTIME_DIR«bright-blue»:-«green»/tmp«bright-blue»}«green»/omarchy-theme-set.lock"«»
+   «muted»20   «bright-yellow»THEME_SET_LOG«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/theme-set.log"«»
+   «muted»21   «bright-yellow»THEME_RETINT_LOCK«»=«green»"«bright-blue»${«bright-yellow»XDG_RUNTIME_DIR«bright-blue»:-«green»/tmp«bright-blue»}«green»/omarchy-theme-set-retint.lock"«»
+   «muted»22   «bright-yellow»THEME_GENERATION_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.local/state/omarchy/current/theme.generation"«»
+   «muted»23   «bright-yellow»USER_THEMES_PATH«»=«green»"«bright-blue»$«b»HOME«green»/.config/omarchy/themes"«»
+   «muted»24   «bright-yellow»OMARCHY_THEMES_PATH«»=«green»"«bright-blue»$«bright-yellow»OMARCHY_PATH«green»/themes"«»
+«on-yellow» «darker-background on-yellow b»NORMAL«on-yellow» «yellow»  quattro  «»  bin/omarchy-theme-set                                «cyan» 35 «» «yellow»Top   1:1  «yellow»«darker-background on-yellow b» 22:34«»

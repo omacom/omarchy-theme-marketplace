@@ -18,7 +18,7 @@
       <% end %>
       <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
       <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes or #hex…", "aria-label": "Search themes",
-            "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer pr-8 pl-9 pointer-coarse:h-10"),
+            "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer pr-8 pl-9 focus:pr-2.5 not-placeholder-shown:pr-2.5 pointer-coarse:h-10"),
             data: { search_target: "input", action: "input->search#submit keydown->search#keydown" } %>
       <kbd class="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden md:block pointer-coarse:hidden" aria-hidden="true">/</kbd>
     <% end %>

@@ -91,7 +91,7 @@ class PagesTest < ActionDispatch::IntegrationTest
 
     get theme_path("nujabes")
     assert_response :success
-    assert_select "[data-install-bar-target=box] a[href=?]", plugin_url, text: "Theme Marketplace plugin"
+    assert_select "[data-theme-hero] a[href=?]", plugin_url, text: "Theme Marketplace plugin"
 
     get guide_path
     assert_response :success
@@ -213,7 +213,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Nujabes"
     assert_select "figure img[alt='Nujabes theme preview'][width='1200']"
-    assert_select "dl dd a[href=?]", artist_path("HalmyLyseas"), text: "HalmyLyseas"
+    assert_select "[data-theme-hero] header a[href=?]", artist_path("HalmyLyseas"), text: "HalmyLyseas"
     assert_select "dl dd a.font-mono[href*='/commit/']"
     assert_select "dl dd time"
     # TEMPORARY: the URL install until the slug-aware omarchy-theme-install ships (Theme#install_command).

@@ -9,7 +9,6 @@
 <%# label, text, optional href/title for a link, optional time for a <time> %>
 <% install_count = metrics.total(@theme.slug)
    details = [
-  { label: "Artist", text: @theme.artist_login, href: artist_path(@theme.artist_login) },
   { label: "GitHub Stars", text: number_with_delimiter(@theme.stars) },
   ({ label: "Installs", text: number_with_delimiter(install_count) } if install_count.positive?),
   { label: "License", text: @theme.license || "Not specified" },
@@ -26,8 +25,8 @@
 <%# install-bar: on screens below lg, a bar with the install command stays at the bottom of the
     window whenever the install box itself is out of view (install_bar_controller.js). %>
 <div data-controller="install-bar">
-<section class="border-b border-border">
-  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
+<section class="border-b border-border" data-theme-hero>
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:pb-10">
     <%# theme-nav: when the person came from a list of themes (the gallery, an artist, similar
         themes), theme_list_controller.js has remembered it; theme_nav_controller.js then points
         "Themes" back at that gallery view and shows the list's previous and next theme. %>
@@ -48,18 +47,19 @@
       </nav>
     </div>
 
-    <%# Below lg: title, screenshot, install, facts in one column. From lg: the screenshot on the
-        left, the decision and the install on the right, above the fold, and the facts under the screenshot. %>
-    <div class="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
-      <div class="min-w-0 lg:col-start-2 lg:row-start-1">
-        <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl"><%= @theme.name %></h1>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          by <a href="<%= artist_path(@theme.artist_login) %>" class="text-foreground hover:text-primary"><%= @theme.artist_login %></a>
+    <%# The name on the left; what it is, on the right from lg, level with the bottom of the name. %>
+    <header class="mt-6 grid grid-cols-1 gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end">
+      <div class="min-w-0">
+        <h1 class="font-heading text-4xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl"><%= @theme.name %></h1>
+        <p class="mt-3 text-sm text-muted-foreground">
+          by <a href="<%= artist_path(@theme.artist_login) %>" class="text-foreground underline-offset-4 hover:underline"><%= @theme.artist_login %></a>
         </p>
+      </div>
+      <div class="min-w-0">
         <% if @theme.description.present? %>
-          <p class="mt-3 text-sm leading-relaxed text-muted-foreground"><%= @theme.description %></p>
+          <p class="mb-3 text-sm leading-relaxed text-pretty text-muted-foreground"><%= @theme.description %></p>
         <% end %>
-        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           <% if catalog.new?(@theme) %><%= ui_badge "New" %><% end %>
           <% if @theme.featured? %><%= ui_badge "Featured", variant: :secondary %><% end %>
           <%= link_to @theme.mode.capitalize, root_path(mode: @theme.mode, anchor: "themes"), title: "Browse #{@theme.mode} themes",
@@ -75,11 +75,29 @@
           <% end %>
         </div>
       </div>
+    </header>
+
+    <%# One frame: the install command as a prompt line, and under it the desktop it gives you. %>
+    <div class="mt-7 border border-border bg-card text-card-foreground">
+      <div class="flex flex-col gap-3 p-3 md:flex-row md:items-center md:gap-4 md:pl-4" data-install-bar-target="box">
+        <h2 class="sr-only">Install</h2>
+        <%# Wraps rather than scrolls: the whole command stays readable on a phone. %>
+        <p class="flex min-w-0 flex-1 gap-2.5 text-[13px] leading-relaxed">
+          <span class="text-primary select-none" aria-hidden="true">$</span>
+          <code class="min-w-0 [overflow-wrap:anywhere]"><%= @theme.install_command %></code>
+        </p>
+        <div class="flex shrink-0 gap-2">
+          <%= render "shared/copy_button", text: @theme.install_command, label: "Copy command", button_class_extra: "max-md:flex-1" %>
+          <%= ui_button href: @theme.repo, variant: :outline, class: "gap-1.5", target: "_blank", rel: "noopener", "aria-label": "View on GitHub" do %>
+            <%= icon :github, class: "size-4" %> GitHub
+          <% end %>
+        </div>
+      </div>
 
       <%# The image carries view-transition-name: theme-preview, so it grows out of the card that
           was clicked (theme_list_controller.js names that card's image the same) and morphs
           between themes on previous/next. Click opens it at full size. %>
-      <figure class="self-start border border-border lg:col-start-1 lg:row-span-2 lg:row-start-1" style="background-color: <%= @theme.placeholder %>" data-controller="lightbox">
+      <figure class="border-t border-border" style="background-color: <%= @theme.placeholder %>" data-controller="lightbox">
         <a href="<%= @theme.image %>" class="block cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
            aria-label="View the <%= @theme.name %> preview at full size" data-turbo="false" data-action="lightbox#open">
           <%= image_tag @theme.image, alt: "#{@theme.name} theme preview", width: 1200, height: 675, fetchpriority: "high",
@@ -93,69 +111,44 @@
           </form>
         </dialog>
       </figure>
+    </div>
 
-      <div class="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-2">
-        <div class="border border-border bg-card text-card-foreground" data-install-bar-target="box">
-          <div class="p-4">
-            <div class="flex items-baseline justify-between gap-3">
-              <h2 class="text-sm font-medium">Install</h2>
-              <p class="text-[13px] text-muted-foreground">Run in a terminal</p>
-            </div>
-            <%# Wraps rather than scrolls: the whole command stays readable in a narrow column. %>
-            <code class="mt-3 block border border-input bg-input/30 px-2.5 py-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]"><%= @theme.install_command %></code>
-            <%= render "shared/copy_button", text: @theme.install_command, label: "Copy command", button_class_extra: "mt-2 w-full" %>
-          </div>
-          <%# Omarchy's menu takes a repository address today; say "browse" once it lists the marketplace. %>
-          <p class="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
-            Or paste the repository address into Omarchy's menu → <span class="text-foreground">Install → Style → Theme</span>.
-          </p>
-          <p class="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
-            Or install it from Omarchy with the
-            <a href="<%= Rails.configuration.x.plugin_url %>" class="text-primary underline-offset-4 hover:underline">Theme Marketplace plugin</a>.
-          </p>
+    <%# Two across on phones, four from sm, one row from lg. %>
+    <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:auto-cols-auto lg:grid-flow-col lg:grid-cols-none lg:justify-between">
+      <% details.each do |d| %>
+        <div class="min-w-0">
+          <dt class="text-xs text-muted-foreground"><%= d[:label] %></dt>
+          <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
+            <% if d[:href] %>
+              <%= link_to d[:text], d[:href], class: "underline-offset-4 hover:underline #{"font-mono" if d[:mono]}".strip %>
+            <% elsif d[:time] %>
+              <%= time_tag d[:time], d[:text] %>
+            <% else %>
+              <%= d[:text] %>
+            <% end %>
+          </dd>
         </div>
+      <% end %>
+    </dl>
 
-        <%# What validation noticed. Nothing here blocks installation. %>
-        <% if @theme.detailed_warnings.any? %>
-          <div class="border border-border bg-card px-4 py-3">
-            <h2 class="text-[13px] font-medium">Good to know</h2>
-            <ul class="mt-2 flex flex-col gap-1 text-[13px] text-muted-foreground">
-              <% @theme.detailed_warnings.each do |w| %>
-                <li class="flex gap-2">
-                  <span aria-hidden="true">–</span>
-                  <span><%= w[:label] %><% if w[:detail] %> (<code class="text-xs"><%= w[:detail] %></code>)<% end %></span>
-                </li>
-              <% end %>
-            </ul>
-          </div>
-        <% end %>
-
-        <%= ui_button href: @theme.repo, variant: :outline, class: "gap-1.5 lg:mt-auto", target: "_blank", rel: "noopener" do %>
-          <%= icon :github, class: "size-4" %> View on GitHub
-        <% end %>
+    <div class="mt-6 grid grid-cols-1 gap-x-12 gap-y-5 border-t border-border pt-5 text-[13px] leading-relaxed text-muted-foreground md:grid-cols-2">
+      <div>
+        <h2 class="font-medium text-foreground">Other ways to install</h2>
+        <%# Omarchy's menu takes a repository address today; say "browse" once it lists the marketplace. %>
+        <p class="mt-1.5">Paste the repository address into Omarchy's menu → <span class="text-foreground">Install → Style → Theme</span>, or use the
+          <a href="<%= Rails.configuration.x.plugin_url %>" class="text-foreground underline underline-offset-4 hover:no-underline">Theme Marketplace plugin</a>.</p>
       </div>
-
-      <%# Facts under the screenshot from lg, last on smaller screens. From lg the two columns end
-          level whichever is longer: this grid stretches down to the right column's bottom edge
-          (its rows share the extra height), and when the left is longer the right column
-          stretches instead and its last item, the GitHub button, sits at the bottom (mt-auto). Four across, then three (a 12-column grid: 3 + 3 + 3 + 3, then 4 + 4 + 4), or 4 + 4 when Installs is shown;
-          on phones two across with the odd one out spanning the row. %>
-      <dl class="grid grid-cols-2 gap-px border border-border bg-border max-lg:self-start sm:grid-cols-12 lg:col-start-1 lg:row-start-3">
-        <% details.each_with_index do |d, i| %>
-          <div class="flex min-w-0 flex-col justify-center bg-card px-4 py-3 <%= details.size == 8 || i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
-            <dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
-            <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
-              <% if d[:href] %>
-                <%= link_to d[:text], d[:href], class: "hover:text-primary #{"font-mono" if d[:mono]}".strip %>
-              <% elsif d[:time] %>
-                <%= time_tag d[:time], d[:text] %>
-              <% else %>
-                <%= d[:text] %>
-              <% end %>
-            </dd>
-          </div>
-        <% end %>
-      </dl>
+      <%# What validation noticed. Nothing here blocks installation. %>
+      <% if @theme.detailed_warnings.any? %>
+        <div class="min-w-0">
+          <h2 class="font-medium text-foreground">Good to know</h2>
+          <ul class="mt-1.5 flex flex-col gap-1">
+            <% @theme.detailed_warnings.each do |w| %>
+              <li class="[overflow-wrap:anywhere]"><%= w[:label] %><% if w[:detail] %> (<code class="text-xs"><%= w[:detail] %></code>)<% end %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
     </div>
   </div>
 </section>

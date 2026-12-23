@@ -20,8 +20,8 @@ module ApplicationHelper
 
   # The README badges in public/, the same pictures for every theme: the header's logo, and the
   # Omarchy mark with the same lettering.
-  BADGES = [ { file: "badge-logo.svg", width: 226, label: "logo badge" },
-             { file: "badge.svg", width: 166, label: "mark badge" } ].freeze
+  BADGES = [ { file: "badge-logo.svg", width: 236, label: "logo badge" },
+             { file: "badge.svg", width: 176, label: "mark badge" } ].freeze
 
   # A badge that links to a theme's page.
   def badge_markdown(theme, file)

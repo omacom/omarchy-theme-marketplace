@@ -245,7 +245,7 @@
       <%# Each button is as tall as its badge at every size; `after:` widens where a finger can hit it. %>
       <ul class="flex w-max shrink-0 flex-col gap-3">
         <% ApplicationHelper::BADGES.each do |badge| %>
-          <li class="flex items-center justify-between gap-3 sm:justify-end">
+          <li class="flex items-center justify-between gap-1 min-[360px]:gap-3 sm:justify-end">
             <%= image_tag "/#{badge[:file]}", alt: "#{ApplicationHelper::SITE_NAME} #{badge[:label]}", width: badge[:width], height: 28, loading: "lazy" %>
             <%= render "shared/copy_button", text: badge_markdown(@theme, badge[:file]), label: "Copy Markdown", aria_label: "Copy Markdown for the #{badge[:label]}", icon_only: true,
                   button_class_extra: "relative pointer-coarse:size-7! after:absolute after:-inset-1.5" %>

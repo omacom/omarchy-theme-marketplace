@@ -39,14 +39,20 @@ Fill out the [**Submit a theme**](https://github.com/omacom/omarchy-theme-regist
 
 Once listed, the marketplace follows your repository's default branch — push changes and the listing updates on the next refresh (every six hours). Updates never need a new submission.
 
-### Add the badge to your README
+### Add a badge to your README
 
-![Omarchy Theme Marketplace](/badge.svg){: width="223" height="28"}
+Link people from your repository to your theme's page with either of these. The Markdown is ready to copy at the bottom of that page, with your theme's name filled in.
 
-Link people from your repository to your theme's page. The Markdown below is ready to copy at the bottom of that page, with your theme's name filled in:
+![Omarchy Theme Marketplace logo badge](/badge-logo.svg){: width="226" height="28"}
 
 ```md
-[![Omarchy Theme Marketplace](https://themes.omarchy.org/badge.svg)](https://themes.omarchy.org/themes/<name>)
+[![Listed on Omarchy Theme Marketplace](https://themes.omarchy.org/badge-logo.svg)](https://themes.omarchy.org/themes/<name>)
+```
+
+![Omarchy Theme Marketplace mark badge](/badge.svg){: width="166" height="28"}
+
+```md
+[![Listed on Omarchy Theme Marketplace](https://themes.omarchy.org/badge.svg)](https://themes.omarchy.org/themes/<name>)
 ```
 
 ## What gets checked

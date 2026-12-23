@@ -18,9 +18,14 @@ module ApplicationHelper
     "#{name} - #{SITE_NAME}"
   end
 
-  # The README badge (public/badge.svg, the same picture for every theme) linking to a theme's page.
-  def badge_markdown(theme)
-    "[![#{SITE_NAME}](#{root_url}badge.svg)](#{theme_url(theme)})"
+  # The README badges in public/, the same pictures for every theme: the header's logo, and the
+  # Omarchy mark with the same lettering.
+  BADGES = [ { file: "badge-logo.svg", width: 226, label: "logo badge" },
+             { file: "badge.svg", width: 166, label: "mark badge" } ].freeze
+
+  # A badge that links to a theme's page.
+  def badge_markdown(theme, file)
+    "[![Listed on #{SITE_NAME}](#{root_url}#{file})](#{theme_url(theme)})"
   end
 
   # "218 themes", or "12 themes for “neon”" while searching: shown in the gallery's filter bar

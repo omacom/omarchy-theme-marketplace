@@ -142,7 +142,7 @@
           on phones two across with the odd one out spanning the row. %>
       <dl class="grid grid-cols-2 gap-px border border-border bg-border max-lg:self-start sm:grid-cols-12 lg:col-start-1 lg:row-start-3">
         <% details.each_with_index do |d, i| %>
-          <div class="bg-card px-4 py-3 <%= details.size == 8 || i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
+          <div class="flex min-w-0 flex-col justify-center bg-card px-4 py-3 <%= details.size == 8 || i < 4 ? "sm:col-span-3" : "sm:col-span-4" %> <%= "col-span-2" if i == details.size - 1 && details.size.odd? %>">
             <dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase"><%= d[:label] %></dt>
             <dd class="mt-1 truncate text-sm tabular-nums" title="<%= d[:title] || d[:text] %>">
               <% if d[:href] %>

@@ -224,9 +224,12 @@
       <a href="<%= @theme.issues_url %>" class="text-xs text-muted-foreground hover:text-foreground">Report a problem with this theme</a>
     </div>
     <% if @more_by_artist.any? %>
-      <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
-        <% @more_by_artist.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
-      </div>
+      <ul class="scrollbar-hidden relative -mx-px mt-6 flex snap-x snap-mandatory scroll-px-px gap-5 overflow-x-auto overscroll-x-contain p-px" aria-label="More by <%= @theme.artist_login %>"
+          data-controller="theme-list" data-action="click->theme-list#remember">
+        <% @more_by_artist.each do |theme| %>
+          <li class="<%= @more_by_artist.size > 1 ? "w-[85%]" : "w-full" %> shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"><%= render "themes/card", theme: theme %></li>
+        <% end %>
+      </ul>
     <% else %>
       <p class="mt-6 text-sm text-muted-foreground">This is the artist's only listed theme so far.</p>
     <% end %>

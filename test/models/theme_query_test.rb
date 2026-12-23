@@ -171,6 +171,12 @@ class ThemeQueryTest < ActiveSupport::TestCase
       }
     )
 
+    q_default = ThemeQuery.new(@catalog, ActionController::Parameters.new({}), metrics: metrics)
+    assert_equal "trending", q_default.sort
+    assert_equal [ c, b, a ], q_default.results.first(3).map(&:slug)
+    assert_not q_default.params_for.key?(:sort)
+    assert_equal "new", ThemeQuery.new(@catalog, ActionController::Parameters.new(sort: "new"), metrics: metrics).params_for[:sort]
+
     q_trend = ThemeQuery.new(@catalog, ActionController::Parameters.new(sort: "trending"), metrics: metrics)
     assert_includes q_trend.available_sorts.keys, "trending"
     assert_includes q_trend.available_sorts.keys, "installs"

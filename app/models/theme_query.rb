@@ -10,9 +10,12 @@ class ThemeQuery
   # Spectral order, matching the registry's hue buckets.
   HUES = %w[red orange yellow green teal blue purple pink gray].freeze
   # Everything sortable comes from the catalog and install metrics. The first one is the default.
-  SORTS = { "new" => "Newest", "trending" => "Trending", "installs" => "Most installed", "stars" => "Stars", "name" => "Name" }.freeze
-  DEFAULT_SORT = SORTS.keys.first
+  SORTS = { "trending" => "Trending", "new" => "Newest", "installs" => "Most installed", "stars" => "Stars", "name" => "Name" }.freeze
+  DEFAULT_SORT = "trending"
+  FALLBACK_SORT = "new"
   METRIC_SORTS = %w[trending installs].freeze
+
+  def self.default_sort(metrics) = metrics.any? ? DEFAULT_SORT : FALLBACK_SORT
 
   HUE_SWATCHES = {
     "red" => "#f7768e", "orange" => "#ff9e64", "yellow" => "#e0af68", "green" => "#9ece6a",
@@ -59,7 +62,8 @@ class ThemeQuery
     # A picked color replaces the hue buckets: both answer "which color?".
     @hue = [ params[:hue].to_s, legacy ].find { |v| HUES.include?(v) } unless @color
     @video = params[:video].to_s == "1"
-    @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : DEFAULT_SORT
+    @default_sort = self.class.default_sort(@metrics)
+    @sort = SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : @default_sort
     @page = [ params[:page].to_i, 1 ].max
   end
 
@@ -111,7 +115,7 @@ class ThemeQuery
   def params_for(**changes)
     base = { mode: mode, hue: hue, video: ("1" if video?), q: query.presence,
              color: (@color unless @color_from_query),
-             sort: (sort unless sort == DEFAULT_SORT), page: nil }
+             sort: (sort unless sort == @default_sort), page: nil }
     # Replacing or clearing a color inferred from `q` must also drop that hex query.
     base[:q] = nil if @color_from_query && (changes.key?(:color) || changes.key?(:hue)) && !changes.key?(:q)
     base.merge(changes).compact

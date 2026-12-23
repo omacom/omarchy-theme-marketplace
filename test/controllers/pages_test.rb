@@ -257,6 +257,15 @@ class PagesTest < ActionDispatch::IntegrationTest
       Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { target_slug => { "total" => 42, "week" => 10, "month" => 25 } })
     end
 
+    get root_path
+    assert_response :success
+    assert_select "select[data-key=sort] option[selected][value=trending]"
+
+    get artists_path
+    assert_response :success
+    assert_select "select#artists-sort option[selected][value=trending]"
+    assert_select "ol li:first-of-type a[href=?]", artist_path(artist[:login])
+
     get artists_path(sort: "installs")
     assert_response :success
     assert_select "select#artists-sort option[value=trending]"

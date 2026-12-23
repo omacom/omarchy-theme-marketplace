@@ -18,6 +18,11 @@ module ApplicationHelper
     "#{name} - #{SITE_NAME}"
   end
 
+  # The README badge (public/badge.svg, the same picture for every theme) linking to a theme's page.
+  def badge_markdown(theme)
+    "[![#{SITE_NAME}](#{root_url}badge.svg)](#{theme_url(theme)})"
+  end
+
   # "218 themes", or "12 themes for “neon”" while searching: shown in the gallery's filter bar
   # and announced to screen readers after each change.
   def gallery_summary(query)

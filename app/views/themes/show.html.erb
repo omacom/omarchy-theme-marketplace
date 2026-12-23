@@ -235,6 +235,20 @@
     <% else %>
       <p class="mt-6 text-sm text-muted-foreground">This is the artist's only listed theme so far.</p>
     <% end %>
+
+    <%# For the artist: the README badge that links back to this page. %>
+    <div class="mt-10 flex flex-col gap-4 border border-border bg-card p-4 text-card-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <div class="min-w-0">
+        <h2 class="text-sm font-medium">Is this your theme?</h2>
+        <p class="mt-1 text-[13px] text-muted-foreground">Add this badge to your README. It links to this page.</p>
+      </div>
+      <%# The button is as tall as the badge at every size; `after:` widens where a finger can hit it. %>
+      <div class="flex shrink-0 flex-wrap items-center gap-3">
+        <%= image_tag "/badge.svg", alt: "#{ApplicationHelper::SITE_NAME} badge", width: 223, height: 28, loading: "lazy" %>
+        <%= render "shared/copy_button", text: badge_markdown(@theme), label: "Copy Markdown", icon_only: true,
+              button_class_extra: "relative pointer-coarse:size-7! after:absolute after:-inset-1.5" %>
+      </div>
+    </div>
   </div>
 </section>
 

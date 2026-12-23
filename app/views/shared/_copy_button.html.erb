@@ -1,10 +1,15 @@
-<%# locals: text, label, aria_label (optional), button_class_extra (optional) %>
-<%= ui_button "aria-label": (local_assigns[:aria_label] || "Copy install command"),
+<%# locals: text, label, aria_label (optional), button_class_extra (optional), icon_only (optional:
+    the label shows on hover and is what screen readers say) %>
+<% icon_only = local_assigns[:icon_only] %>
+<%= ui_button "aria-label": (local_assigns[:aria_label] || (icon_only ? label : "Copy install command")),
+      title: (label if icon_only), size: (icon_only ? :icon_sm : :default),
       class: "gap-1.5 data-[copied=true]:text-primary-foreground! #{local_assigns[:button_class_extra]}",
       data: { controller: "copy", action: "copy#copy", copy_text_value: text } do %>
   <%= icon :copy, class: "size-4", data: { copy_target: "idle" } %>
-  <span data-copy-target="idle"><%= label %></span>
   <%= icon :check, class: "size-4", hidden: true, data: { copy_target: "done" } %>
-  <span data-copy-target="done" hidden>Copied</span>
+  <% unless icon_only %>
+    <span data-copy-target="idle"><%= label %></span>
+    <span data-copy-target="done" hidden>Copied</span>
+  <% end %>
   <span class="sr-only" role="status" aria-live="polite" data-copy-target="status"></span>
 <% end %>

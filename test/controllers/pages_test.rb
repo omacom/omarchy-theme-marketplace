@@ -99,6 +99,20 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "code", text: command
   end
 
+  test "a theme page offers its README badge, and the guide explains it" do
+    assert Rails.root.join("public/badge.svg").exist?
+    get theme_path("nujabes")
+    assert_response :success
+    assert_select "img[src='/badge.svg']"
+    assert_select "button[aria-label='Copy Markdown'][title='Copy Markdown'][data-copy-text-value=?]",
+                  "[![Omarchy Theme Marketplace](http://www.example.com/badge.svg)](http://www.example.com/themes/nujabes)"
+
+    get guide_path
+    assert_response :success
+    assert_select "#add-the-badge-to-your-readme"
+    assert_select "article img[src='/badge.svg']"
+  end
+
   test "home shows the featured themes above the gallery" do
     get root_path
     assert_response :success

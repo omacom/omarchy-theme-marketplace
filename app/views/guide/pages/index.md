@@ -39,6 +39,16 @@ Fill out the [**Submit a theme**](https://github.com/omacom/omarchy-theme-regist
 
 Once listed, the marketplace follows your repository's default branch — push changes and the listing updates on the next refresh (every six hours). Updates never need a new submission.
 
+### Add the badge to your README
+
+![Omarchy Theme Marketplace](/badge.svg){: width="223" height="28"}
+
+Link people from your repository to your theme's page. The Markdown below is ready to copy at the bottom of that page, with your theme's name filled in:
+
+```md
+[![Omarchy Theme Marketplace](https://themes.omarchy.org/badge.svg)](https://themes.omarchy.org/themes/<name>)
+```
+
 ## What gets checked
 
 **Blocks a listing** — repository missing, private, or over 400 MB; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.

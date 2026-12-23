@@ -21,6 +21,7 @@ module OmarchyMarketplaceSite
     # config/deploy.yml for the server; the default is the production domain.
     config.x.cdn_base_url = (ENV["CDN_BASE_URL"].presence || "https://cdn.themes.omarchy.org").delete_suffix("/")
     config.x.catalog_url = ENV["CATALOG_URL"].presence || "#{config.x.cdn_base_url}/v1/catalog.json"
+    config.x.metrics_url = ENV["METRICS_URL"].presence
 
     # Where themes are submitted: the registry's "Submit a theme" issue form.
     config.x.registry_url = "https://github.com/omacom/omarchy-theme-registry"

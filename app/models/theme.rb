@@ -96,11 +96,13 @@ class Theme
   # User-facing warnings enriched with specific file paths/details when the catalog includes `findings`.
   def detailed_warnings
     by_code = findings.group_by { |f| f["code"] }
-    warnings.filter_map { |code|
+    list = warnings.filter_map { |code|
       label = WARNING_LABELS[code] or next
       paths = Array(by_code[code]).filter_map { |f| f["path"].presence }.uniq
       { code: code, label: label, detail: paths.presence&.join(", ") }
     }.uniq { |w| w[:code] }
+    list << { code: "REPO_ARCHIVED", label: "Upstream repository is archived", detail: nil } if archived?
+    list
   end
 
   PALETTE_ROWS = [

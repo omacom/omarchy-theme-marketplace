@@ -251,8 +251,35 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", /OldJobobo/
     assert_select "img[src*='github.com/OldJobobo.png']"
     assert_select "select#artist-sort option[selected][value=name]"
+    assert_select "select#artist-sort option[value=trending]", count: 0
+    assert_select "select#artist-sort option[value=installs]", count: 0
     names = css_select("[data-slot=card] a.truncate").map { |a| a.text.downcase }
     assert_equal names.sort, names
+  end
+
+  test "artist page sorts by installs and trending when metrics are available" do
+    themes = Catalog.new(Catalog.snapshot).by_artist("OldJobobo")
+    assert_operator themes.size, :>=, 2
+    target = themes.min_by(&:stars)
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { target.slug => { "total" => 999, "week" => 88, "month" => 200 } })
+    end
+
+    get artist_path("OldJobobo", sort: "installs")
+    assert_response :success
+    assert_select "select#artist-sort option[value=trending]"
+    assert_select "select#artist-sort option[selected][value=installs]"
+    assert_equal target.name, css_select("[data-slot=card] a.truncate").first.text
+    installs_etag = response.headers["ETag"]
+
+    get artist_path("OldJobobo", sort: "trending")
+    assert_response :success
+    assert_select "select#artist-sort option[selected][value=trending]"
+    assert_equal target.name, css_select("[data-slot=card] a.truncate").first.text
+    assert_not_equal installs_etag, response.headers["ETag"]
+  ensure
+    Metrics.define_singleton_method(:current, original)
   end
 
   test "guide offers the form beside its contents, with hooks for copy buttons and the live contents list" do
@@ -349,6 +376,28 @@ class PagesTest < ActionDispatch::IntegrationTest
 
     get random_theme_path
     assert_equal "no-store", response.headers["Cache-Control"]
+  end
+
+  test "theme page shows installs only when metrics report them and shows archived notice" do
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-22T18:00:00Z", "themes" => { "nujabes" => { "total" => 1234, "week" => 12, "month" => 50 } })
+    end
+    get theme_path("nujabes")
+    assert_response :success
+    assert_select "dt", text: "Installs"
+    assert_select "dd", text: "1,234"
+
+    Metrics.define_singleton_method(:current) { Metrics.empty }
+    get theme_path("nujabes")
+    assert_select "dt", text: "Installs", count: 0
+
+    data = Catalog.snapshot
+    data["themes"].find { |t| t["slug"] == "nujabes" }["archived"] = true
+    assert_includes Theme.new(data["themes"].find { |t| t["slug"] == "nujabes" }).detailed_warnings.map { |w| w[:label] },
+      "Upstream repository is archived"
+  ensure
+    Metrics.define_singleton_method(:current, original)
   end
 
   test "theme page hero image loads first" do

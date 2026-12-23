@@ -155,4 +155,28 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_not short.params_for(color: nil).key?(:q), "clearing inferred color drops q"
     assert_not short.params_for(hue: "blue", color: nil).key?(:q), "replacing inferred color with hue drops q"
   end
+
+  test "sorts by trending and installs when metrics are available, hiding them otherwise" do
+    assert_not_includes query.available_sorts.keys, "trending"
+    assert_not_includes query.available_sorts.keys, "installs"
+
+    themes = @catalog.themes.first(3)
+    a, b, c = themes.map(&:slug)
+    metrics = Metrics.new(
+      "generated_at" => "2026-12-22T18:00:00Z",
+      "themes" => {
+        a => { "total" => 10, "week" => 1, "month" => 2 },
+        b => { "total" => 50, "week" => 2, "month" => 10 },
+        c => { "total" => 20, "week" => 9, "month" => 12 }
+      }
+    )
+
+    q_trend = ThemeQuery.new(@catalog, ActionController::Parameters.new(sort: "trending"), metrics: metrics)
+    assert_includes q_trend.available_sorts.keys, "trending"
+    assert_includes q_trend.available_sorts.keys, "installs"
+    assert_equal [ c, b, a ], q_trend.results.first(3).map(&:slug)
+
+    q_installs = ThemeQuery.new(@catalog, ActionController::Parameters.new(sort: "installs"), metrics: metrics)
+    assert_equal [ b, c, a ], q_installs.results.first(3).map(&:slug)
+  end
 end

@@ -2,12 +2,12 @@ class HomeController < ApplicationController
   TOP_ARTISTS = 5
 
   def index
-    @query = ThemeQuery.new(catalog, params)
+    @query = ThemeQuery.new(catalog, params, metrics: metrics)
     # The same address answers three ways: the page, the gallery frame, and "Load more".
     response.headers["Vary"] = "Turbo-Frame, X-Gallery-Append"
     frame = request.headers["Turbo-Frame"]
     append = request.headers["X-Gallery-Append"]
-    return unless set_public_cache(extra_etag: [ Date.current, frame, append, request.query_string ])
+    return unless set_public_cache(extra_etag: [ Date.current, metrics.generated_at, frame, append, request.query_string ])
 
     # "Load more" (gallery_controller.js) asks for just the next page's cards and the new footer.
     if append.present?

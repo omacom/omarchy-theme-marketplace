@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
-  helper_method :catalog
+  helper_method :catalog, :metrics
 
   rescue_from NotFound do
     suggest_close_matches
@@ -14,6 +14,10 @@ class ApplicationController < ActionController::Base
 
   def catalog
     @catalog ||= Catalog.current
+  end
+
+  def metrics
+    @metrics ||= Metrics.current
   end
 
   def set_public_cache(max_age: 300, swr: 3600, extra_etag: nil)

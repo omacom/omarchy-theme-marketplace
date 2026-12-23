@@ -7,7 +7,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    { "pattern": "themes.omarchy.org", "custom_domain": true }
+    { "pattern": "themes.omarchy.org", "custom_domain": true },
+    { "pattern": "cdn.themes.omarchy.org/v1/themes/*", "zone_name": "omarchy.org" }
   ],
   "containers": [
     {
@@ -23,17 +24,23 @@
   ],
   "durable_objects": {
     "bindings": [
-      { "name": "THEMES_SITE", "class_name": "ThemesSite" }
+      { "name": "THEMES_SITE", "class_name": "ThemesSite" },
+      { "name": "THEME_METRICS", "class_name": "ThemeMetrics" }
     ]
   },
   "exports": {
     "ThemesSite": {
       "type": "durable-object",
       "storage": "sqlite"
+    },
+    "ThemeMetrics": {
+      "type": "durable-object",
+      "storage": "sqlite"
     }
   },
   "vars": {
-    "CDN_BASE_URL": "https://cdn.themes.omarchy.org"
+    "CDN_BASE_URL": "https://cdn.themes.omarchy.org",
+    "METRICS_URL": "https://themes.omarchy.org/api/metrics.json"
   },
   "secrets": {
     "required": ["SECRET_KEY_BASE"]

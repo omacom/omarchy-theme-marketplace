@@ -16,21 +16,21 @@
             class: "aspect-video w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105" %>
     </span>
   </a>
-  <%= ui_card_content class: "flex items-center justify-between gap-3" do %>
+  <%= ui_card_content class: "flex items-stretch justify-between gap-3" do %>
     <div class="min-w-0">
-      <a href="<%= theme_path(theme) %>" class="block truncate text-sm font-medium transition-colors hover:text-primary" data-turbo-frame="_top"><%= theme.name %></a>
-      <p class="truncate text-[13px] text-muted-foreground">by <%= link_to theme.artist_login, artist_path(theme.artist_login), class: "hover:text-foreground", data: { turbo_frame: "_top" } %></p>
+      <a href="<%= theme_path(theme) %>" class="block truncate text-sm/5 font-medium transition-colors hover:text-primary" data-turbo-frame="_top"><%= theme.name %></a>
+      <p class="truncate text-[13px]/5 text-muted-foreground">by <%= link_to theme.artist_login, artist_path(theme.artist_login), class: "hover:text-foreground", data: { turbo_frame: "_top" } %></p>
     </div>
-    <div class="flex h-7 shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground">
-      <% if (installs = metrics.total(theme.slug)).positive? %>
-        <span class="inline-flex items-center gap-1" title="Installs" aria-label="<%= pluralize(installs, "install") %>">
-          <%= icon :download, class: "size-3.5" %><%= number_to_human(installs, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
-        </span>
-      <% end %>
+    <div class="flex shrink-0 flex-col items-end text-xs/5 tabular-nums text-muted-foreground">
       <%# No count for a theme nobody has starred yet: a row of zeros says nothing about the themes. %>
       <% if theme.stars.positive? %>
         <span class="inline-flex items-center gap-1" title="GitHub stars" aria-label="<%= pluralize(theme.stars, "GitHub star") %>">
-          <%= icon :star, class: "size-4" %><%= number_to_human(theme.stars, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
+          <%= icon :star, class: "size-3.5" %><%= number_to_human(theme.stars, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
+        </span>
+      <% end %>
+      <% if (installs = metrics.total(theme.slug)).positive? %>
+        <span class="inline-flex items-center gap-1" title="Installs" aria-label="<%= pluralize(installs, "install") %>">
+          <%= icon :download, class: "size-3.5" %><%= number_to_human(installs, format: "%n%u", units: { thousand: "k" }, precision: 1, significant: false, strip_insignificant_zeros: true) %>
         </span>
       <% end %>
     </div>

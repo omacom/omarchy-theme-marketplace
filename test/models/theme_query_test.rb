@@ -58,6 +58,36 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_empty query(q: "zzzzzzzz").results
   end
 
+  test "a search matches every word, in any order, and mode and color too" do
+    theme = @catalog.find("nujabes")
+    [ "nujabes halmy", "halmy nujabes", "halmy-nujabes", "#{theme.mode} nujabes", "nujabes #{theme.hue}" ].each do |q|
+      assert_includes query(q:).results, theme, q
+    end
+    assert_empty query(q: "nujabes zzzzzzzz").results
+    assert query(q: "-").results
+  end
+
+  test "a search puts name matches first, whatever the sort" do
+    theme = ->(slug, name, stars, tags = []) { { "slug" => slug, "name" => name, "stars" => stars, "tags" => tags, "author" => { "login" => "a" } } }
+    catalog = Catalog.new("themes" => [
+      theme.("tagged", "Zebra", 900, %w[neon night]), theme.("part", "Neon", 500, %w[night]),
+      theme.("both", "Neon Night City", 5), theme.("both2", "Night of Neon", 50), theme.("exact", "Neon Night", 0)
+    ])
+    slugs = ->(sort) { ThemeQuery.new(catalog, { q: "neon night", sort: }).results.map(&:slug) }
+    assert_equal %w[exact both2 both part tagged], slugs.("stars")
+    assert_equal %w[exact both both2 part tagged], slugs.("name")
+  end
+
+  test "suggests a spelling only when a search finds nothing and the respelling does" do
+    assert_equal "nujabes", query(q: "nujabse").suggestion
+    assert_equal "dark nujabes", query(q: "dark nujabse").suggestion
+    assert_nil query(q: "nujabes").suggestion
+    assert_nil query(q: "zzzzzzzz").suggestion
+    assert_nil query.suggestion
+    other = @catalog.find("nujabes").dark? ? "light" : "dark"
+    assert_nil query(q: "nujabse", mode: other).suggestion, "nothing to find under this filter"
+  end
+
   test "a search keeps mode and hue" do
     assert_includes query(q: "nuja").results.map(&:slug), "nujabes"
     assert_equal "dark", query(mode: "dark", q: "nuja").mode

@@ -118,6 +118,11 @@ class Catalog
   end
 
   FEATURED = "featured"
+  # At most this many themes are "new" at once, so a busy week or a bulk import doesn't badge half
+  # the gallery.
+  NEW_LIMIT = 20
+  # Words worth suggesting for a mistyped search; shorter ones match by accident.
+  SEARCH_WORD = /[[:alnum:]]{4,}/
 
   attr_reader :generated_at, :schema_version
 
@@ -133,6 +138,9 @@ class Catalog
     @artist_stats = rank_artists.freeze
     @dark = @themes.select(&:dark?).freeze
     @light = @themes.select(&:light?).freeze
+    # In the order of the gallery's Newest sort, so the badges are on its first themes.
+    @newest_slugs = ThemeQuery.sort_themes(@themes, "new").first(NEW_LIMIT).to_set(&:slug).freeze
+    @search_words = @themes.flat_map { |t| t.search_haystack.scan(SEARCH_WORD) }.uniq.freeze
     @collections = build_collections(data.fetch("collections", [])).freeze
     @collections_by_slug = @collections.index_by(&:slug).freeze
   end
@@ -142,11 +150,17 @@ class Catalog
   def size = @themes.size
   def find(slug) = @by_slug[slug]
   def find!(slug) = find(slug) || raise(NotFound, "No theme #{slug.inspect}")
+  # One of the NEW_LIMIT latest themes, and listed recently enough. The date is checked per
+  # request: the catalog outlives midnight.
+  def new?(theme) = @newest_slugs.include?(theme.slug) && theme.recently_added?
   def by_artist(login) = @by_artist.fetch(login.to_s.downcase, [])
   def find_collection(slug) = @collections_by_slug[slug]
   # The collections that take turns at the top of the home page on `date`, in the curators' order.
   # Asked per request: the catalog outlives midnight.
   def home_collections(date = Date.current) = @collections.select { |c| c.on_home?(date) }
+
+  # The word used by some theme that is spelled most like `word`, or nil.
+  def spelled_like(word) = DidYouMean::SpellChecker.new(dictionary: @search_words).correct(word).first
 
   # The themes whose palettes look most like `theme`'s. Top slugs are cached per catalog generation.
   def similar_to(theme, limit: 3)

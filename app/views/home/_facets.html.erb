@@ -5,7 +5,7 @@
     share a row with the search box use the default button size, its height; the color row is `sm`. %>
 <% link = { turbo_frame: "gallery", turbo_action: "advance" }
    chip = ->(active, count, size = :sm) { button_class(variant: (active ? :default : :outline), size:, class: "justify-center gap-1.5 #{"opacity-50" if count == 0 && !active}") } %>
-<div class="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:items-center" role="group" aria-label="Filter by mode and wallpaper">
+<div class="grid w-full grid-cols-3 gap-2 bar:flex bar:w-auto bar:items-center" role="group" aria-label="Filter by mode and wallpaper">
   <% ThemeQuery::MODES.each do |key, label| %>
     <% active = query.mode == key
        count = query.mode_counts[key] || (0 unless query.color) %>
@@ -22,11 +22,12 @@
   <% end %>
 </div>
 
-<div class="order-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 md:order-none md:contents">
+<div class="order-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 bar:order-none bar:contents">
   <div class="flex min-w-0 flex-wrap items-center gap-2">
     <span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums"><%= number_with_delimiter(query.total) %> <%= "theme".pluralize(query.total) %></span>
+    <%# Left out from bar to xl: one row has no space for it there, and the search box says the same. %>
     <% if query.query.present? %>
-      <%= link_to root_path(query.params_for(q: nil).merge(anchor: "themes")), class: button_class(variant: :secondary, size: :xs, class: "max-w-48 gap-1 pointer-coarse:h-8"),
+      <%= link_to root_path(query.params_for(q: nil).merge(anchor: "themes")), class: button_class(variant: :secondary, size: :xs, class: "max-w-48 bar:max-xl:hidden xl:max-w-32 gap-1 pointer-coarse:h-8"),
             "aria-label": "Remove search “#{query.query}”", data: link.merge(key: "remove-q") do %>
         <span class="truncate">“<%= query.query %>”</span><%= icon :close, class: "size-3" %>
       <% end %>
@@ -42,7 +43,7 @@
     <%= ui_button "Surprise me", href: random_theme_path, variant: :ghost, class: "text-muted-foreground", rel: "nofollow",
           data: { turbo_frame: "_top", turbo_prefetch: "false" } %>
     <% if query.color %>
-      <span class="text-xs text-muted-foreground"><%= query.color_fallback? ? "No exact match — showing closest palettes" : "Closest color first" %></span>
+      <span class="text-xs text-muted-foreground"><%= query.color_fallback? ? safe_join([ "No exact match", tag.span(" — showing closest palettes", class: "bar:max-xl:sr-only") ]) : "Closest color first" %></span>
     <% else %>
       <%= form_with url: root_path(anchor: "themes"), method: :get, class: "contents", data: link do |f| %>
         <% query.params_for.except(:sort).each do |k, v| %><%= f.hidden_field k, value: v, id: nil %><% end %>
@@ -55,9 +56,9 @@
   </div>
 </div>
 
-<%# One scrolling row below md (like the palette and preview), wrapping from md up. %>
-<div class="scrollbar-hidden scroll-hint relative order-3 basis-full overflow-x-auto md:order-4 md:overflow-visible" data-controller="scroll-hint" data-gallery-scroller role="group" aria-label="Filter by color">
-  <div class="flex w-max items-center gap-2 md:w-auto md:flex-wrap">
+<%# One scrolling row below bar (like the palette and preview), wrapping from bar up. %>
+<div class="scrollbar-hidden scroll-hint relative order-3 basis-full overflow-x-auto bar:order-4 bar:overflow-visible" data-controller="scroll-hint" data-gallery-scroller role="group" aria-label="Filter by color">
+  <div class="flex w-max items-center gap-2 bar:w-auto bar:flex-wrap">
     <% ThemeQuery::HUES.each do |hue| %>
       <% active = query.hue == hue
          count = query.hue_counts[hue] || (0 unless query.color) %>

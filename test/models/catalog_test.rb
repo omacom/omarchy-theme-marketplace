@@ -21,20 +21,31 @@ class CatalogTest < ActiveSupport::TestCase
   # Bulk imports can carry recent added_at dates, so the snapshot itself may hold
   # new themes; what must hold is the rule that decides which ones count. The clock
   # is pinned so the age window and the import cutoff are exercised independently.
-  test "new? covers submissions inside the window" do
+  test "recently_added? covers submissions inside the window" do
     travel_to Theme::IMPORT_DATE + 60 do
-      assert theme_added(Date.current).new?
-      assert theme_added(Date.current - Theme::NEW_FOR_DAYS + 1).new?
-      refute theme_added(Date.current - Theme::NEW_FOR_DAYS - 1).new?
-      refute Theme.new("slug" => "x").new?
+      assert theme_added(Date.current).recently_added?
+      assert theme_added(Date.current - Theme::NEW_FOR_DAYS + 1).recently_added?
+      refute theme_added(Date.current - Theme::NEW_FOR_DAYS - 1).recently_added?
+      refute Theme.new("slug" => "x").recently_added?
     end
   end
 
-  test "new? never covers the seeded import, however recent" do
+  test "recently_added? never covers the seeded import, however recent" do
     travel_to Theme::IMPORT_DATE + 3 do
-      refute theme_added(Theme::IMPORT_DATE).new?
-      refute theme_added(Theme::IMPORT_DATE - 1).new?
-      assert theme_added(Theme::IMPORT_DATE + 1).new?
+      refute theme_added(Theme::IMPORT_DATE).recently_added?
+      refute theme_added(Theme::IMPORT_DATE - 1).recently_added?
+      assert theme_added(Theme::IMPORT_DATE + 1).recently_added?
+    end
+  end
+
+  test "only the latest NEW_LIMIT recent themes are new" do
+    travel_to Theme::IMPORT_DATE + 60 do
+      themes = Array.new(30) { |i| { "slug" => "t#{i}", "name" => format("T%02d", i), "author" => { "login" => "a" }, "added_at" => (Date.current - i / 10).iso8601 } }
+      catalog = Catalog.new("themes" => themes.shuffle)
+      assert_equal (0...Catalog::NEW_LIMIT).map { |i| "t#{i}" }, catalog.themes.select { |t| catalog.new?(t) }.map(&:slug).sort_by { |s| s[1..].to_i }
+
+      travel Theme::NEW_FOR_DAYS.days
+      assert_equal 10, catalog.themes.count { |t| catalog.new?(t) }, "the same catalog ages past the window"
     end
   end
 

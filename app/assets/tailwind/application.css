@@ -135,6 +135,11 @@
 	--sidebar-ring: oklch(0.795 0.139 130.136);
 }
 
+/* The gallery's filter bar is one row from here up (home/_gallery). */
+@theme {
+	--breakpoint-bar: 56.25rem;
+}
+
 @theme inline {
 	--font-mono: 'JetBrains Mono Variable', monospace;
 	--font-heading: 'Geist Variable', sans-serif;
@@ -188,6 +193,11 @@
 	html {
 		@apply font-mono;
 	}
+	/* Commands and names are typed as written: no arrows drawn from "-<" or "--". */
+	code,
+	pre {
+		font-variant-ligatures: none;
+	}
 }
 
 /* The typography plugin ships a blue-tinted gray; point it at the neutral tokens
@@ -237,6 +247,15 @@
 		background-color: var(--muted);
 		border: 1px solid var(--border);
 		padding: 0.125rem 0.25rem;
+		/* A long one may break across lines on phones; each piece keeps its own box. */
+		overflow-wrap: anywhere;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+	/* Commands wrap instead of scrolling sideways, so all of one is in view on a phone. */
+	.prose :where(pre) {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 }
 

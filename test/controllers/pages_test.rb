@@ -67,6 +67,10 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#gallery a[href=?]", theme_path("nujabes")
     assert_select "#gallery-facets a[aria-label=?]", "Remove search “nujabes”"
 
+    get root_path(q: "nujabse")
+    assert_response :success
+    assert_select "#gallery a[href*='q=nujabes']", text: "nujabes"
+
     get root_path(page: 2)
     assert_response :success
     assert_select "#gallery [data-slot=card]", count: 48

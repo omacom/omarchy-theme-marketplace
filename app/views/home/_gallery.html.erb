@@ -1,15 +1,15 @@
 <%# The filter bar sits outside the Turbo Frame so the search box keeps its focus and text while
     results swap underneath. Its chips, count and sort (home/_facets) do change with every result,
     so each frame response carries a fresh copy in a <template>, which gallery_controller.js moves
-    into #gallery-facets (a full page renders them in place instead; never both, they are heavy). Sticky from md up; on phones it would cover too much of the screen. %>
+    into #gallery-facets (a full page renders them in place instead; never both, they are heavy). One row and sticky from `bar` (900px; the search box gives way so the rest always fits); stacked below that, where it would cover too much of the screen. %>
 <section id="themes" class="mx-auto max-w-6xl scroll-mt-14 px-4 pt-6 pb-10 sm:px-6" data-controller="gallery theme-list"
          data-action="turbo:before-fetch-request->gallery#remember turbo:frame-load->gallery#loaded click->theme-list#remember">
   <h2 class="sr-only">Themes</h2>
   <%# The gallery controller copies the new result count here after each change, for screen readers. %>
   <p class="sr-only" role="status" aria-live="polite" data-gallery-target="status"></p>
 
-  <div class="z-40 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-lg sm:-mx-6 sm:px-6 md:sticky md:top-14">
-    <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full md:w-72",
+  <div class="z-40 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-lg sm:-mx-6 sm:px-6 bar:sticky bar:top-14">
+    <%= form_with url: root_path(anchor: "themes"), method: :get, class: "relative w-full bar:w-[clamp(11rem,100vw-45.5rem,18rem)]",
           data: { controller: "search", turbo_frame: "gallery", turbo_action: "advance", action: "submit->search#submitNow keydown@window->search#shortcut" } do |f| %>
       <%# Filled from #gallery-state by the search controller before each submit, so a search keeps
           the mode, color, video and sort the person picked. %>
@@ -18,7 +18,7 @@
       <% end %>
       <%= icon :search, class: "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" %>
       <%= f.search_field :q, value: query.query, id: "gallery-search", placeholder: "Search themes or #hex…", "aria-label": "Search themes",
-            "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer h-10 pr-8 pl-9 md:h-8 md:pointer-coarse:h-10"),
+            "aria-keyshortcuts": "/", autocomplete: "off", class: input_class(class: "peer pr-8 pl-9 pointer-coarse:h-10"),
             data: { search_target: "input", action: "input->search#submit keydown->search#keydown" } %>
       <kbd class="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 border border-border px-1.5 font-mono text-[10px] leading-4 text-muted-foreground peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden md:block pointer-coarse:hidden" aria-hidden="true">/</kbd>
     <% end %>
@@ -48,8 +48,13 @@
       <div class="mt-6 flex flex-col items-start gap-4 border border-dashed border-border px-5 py-8">
         <div>
           <p class="text-sm font-medium"><%= query.query.present? ? "No themes match “#{query.query}”" : "No themes match these filters" %></p>
+          <% if (suggestion = query.suggestion) %>
+            <p class="mt-1 text-sm">
+              Did you mean <%= link_to suggestion, root_path(query.params_for(q: suggestion).merge(anchor: "themes")), class: "text-primary underline underline-offset-4", data: { turbo_action: "advance" } %>?
+            </p>
+          <% end %>
           <p class="mt-1 text-[13px] text-muted-foreground">
-            <%= query.query.present? ? "Search looks at theme names, artists, tags and descriptions. Try a shorter word, or a color above." : "Try another color or mode." %>
+            <%= query.query.present? ? "Search looks for every word in theme names, artists, tags, descriptions, modes and colors. Try fewer words, or a color above." : "Try another color or mode." %>
           </p>
         </div>
         <%= ui_button "Clear search and filters", href: root_path(anchor: "themes"), variant: :outline, data: { turbo_action: "advance" } %>

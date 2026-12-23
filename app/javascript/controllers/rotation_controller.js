@@ -74,6 +74,9 @@ export default class extends Controller {
       tab.setAttribute("aria-selected", i === index)
       tab.tabIndex = i === index ? 0 : -1
     })
+    // On phones the tabs can be wider than their row; keep the current one in view.
+    const tab = this.tabTargets[index]
+    tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2
     this.panelTargets.forEach((panel, i) => { panel.inert = i !== index })
     this.moreTargets.forEach((link) => { link.hidden = Number(link.dataset.index) !== index })
     this.run()

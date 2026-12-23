@@ -62,7 +62,7 @@ class Theme
     @archived = data["archived"] == true
     @install = data["install"]
     @name_downcase = @name.to_s.downcase.freeze
-    @search_haystack = [ @name, artist_login, @tags.join(" "), @description ].compact.join(" ").downcase.freeze
+    @search_haystack = [ @name, artist_login, @tags.join(" "), @description, @mode, @hue ].compact.join(" ").downcase.freeze
     @oklab = @colors.filter_map { |k, v| (hex = Color.normalize(v)) && [ k, Color.oklab(hex) ] }.to_h.freeze
   end
 
@@ -85,7 +85,8 @@ class Theme
   def hue_label = HUE_LABELS.fetch(hue, hue.to_s.capitalize)
   def short_commit = commit.to_s[0, 7]
 
-  def new?
+  # Listed within the last NEW_FOR_DAYS. Which of these carry the "New" badge is Catalog#new?.
+  def recently_added?
     added_at.present? && added_at > IMPORT_DATE && added_at >= Date.current - NEW_FOR_DAYS
   end
 

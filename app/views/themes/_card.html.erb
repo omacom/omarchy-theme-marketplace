@@ -5,7 +5,7 @@
 <%# data-theme-*: what theme_list_controller.js reads to remember the list a theme was opened from. %>
 <%= ui_card class: "h-full pt-0", data: { theme_slug: theme.slug, theme_name: theme.name } do %>
   <a href="<%= theme_path(theme) %>" class="group relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-turbo-frame="_top">
-    <% if theme.new? %>
+    <% if catalog.new?(theme) %>
       <%= ui_badge "New", class: "absolute top-2 left-2 z-10" %>
     <% end %>
     <span class="block overflow-hidden">

@@ -14,7 +14,7 @@
    shown = ->(themes) { rotating ? themes.first([ themes.size - themes.size % limit, limit ].max).first(most) : themes.first(limit) }
    sets = collections.map do |collection|
      { key: "collection-#{collection.slug}", title: collection.title, themes: shown.(collection.themes),
-       more: (collection.size > limit ? [ "Browse collection", collection_path(collection) ] : nil) }
+       more: (collection.size > limit ? [ "Browse", collection_path(collection) ] : nil) }
    end %>
 <% if sets.any? %>
   <section aria-labelledby="featured-heading" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6"
@@ -23,10 +23,10 @@
     <div class="flex items-baseline justify-between gap-4 <%= "h-8 pointer-coarse:h-9" if rotating %>">
       <% if rotating %>
         <h2 id="featured-heading" class="sr-only">Curated themes</h2>
-        <div role="tablist" aria-labelledby="featured-heading" class="flex min-w-0 items-baseline gap-5">
+        <div role="tablist" aria-labelledby="featured-heading" class="scrollbar-hidden scroll-hint relative flex min-w-0 items-baseline gap-5 overflow-x-auto" data-controller="scroll-hint">
           <% sets.each_with_index do |set, i| %>
             <button type="button" role="tab" id="<%= set[:key] %>-tab" aria-controls="<%= set[:key] %>-panel" aria-selected="<%= i.zero? %>" tabindex="<%= i.zero? ? 0 : -1 %>"
-                    class="group relative cursor-pointer pb-1.5 font-heading text-xs tracking-widest whitespace-nowrap text-muted-foreground uppercase transition-colors hover:text-foreground aria-selected:text-foreground pointer-coarse:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    class="group relative cursor-pointer pb-1.5 font-heading text-xs tracking-widest whitespace-nowrap text-muted-foreground uppercase transition-colors hover:text-foreground aria-selected:text-foreground pointer-coarse:py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     data-rotation-target="tab" data-action="rotation#pick keydown->rotation#key">
               <%= set[:title] %>
               <%# Fills while this set is up; rotation_controller.js animates it as the countdown. %>
@@ -39,7 +39,8 @@
       <% end %>
       <% sets.each_with_index do |set, i| %>
         <% if set[:more] %>
-          <%= link_to set[:more].first, set[:more].last, hidden: !i.zero?, class: "shrink-0 text-[13px] text-muted-foreground hover:text-foreground",
+          <%# Just "Browse" on phones, where the tabs need the room. %>
+          <%= link_to safe_join([ set[:more].first, tag.span(" collection", class: "max-sm:sr-only") ]), set[:more].last, hidden: !i.zero?, class: "shrink-0 text-[13px] text-muted-foreground hover:text-foreground",
                 data: { rotation_target: "more", index: i } %>
         <% end %>
       <% end %>

@@ -46,7 +46,7 @@ class ArtistsController < ApplicationController
     return redirect_to artist_path(@login, sort: params[:sort].presence), status: :moved_permanently if params[:login] != @login
 
     @sort = THEME_SORTS.key?(params[:sort].to_s) ? params[:sort].to_s : ThemeQuery.default_sort(metrics)
-    return unless set_public_cache(extra_etag: [ "artist", @login, @sort, metrics.generated_at ])
+    return unless set_public_cache(extra_etag: [ "artist", Date.current, @login, @sort, metrics.generated_at ])
 
     @themes = ThemeQuery.sort_themes(themes, @sort, metrics: metrics)
     @available_sorts = ThemeQuery.available_sorts(metrics, @sort)

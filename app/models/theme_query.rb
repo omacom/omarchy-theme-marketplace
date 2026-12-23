@@ -28,6 +28,10 @@ class ThemeQuery
   COLOR_MATCH = 0.08
   COLOR_MIN_RESULTS = 6
 
+  # Words of a search that count, and the longest one worth a spelling suggestion.
+  MAX_WORDS = 8
+  MAX_WORD_LENGTH = 30
+
   attr_reader :catalog, :metrics, :mode, :hue, :query, :sort, :page, :color
 
   def self.sort_themes(themes, sort, metrics: Metrics.empty)
@@ -94,6 +98,19 @@ class ThemeQuery
   # Only the current page's themes: what "Load more" appends to the ones already on screen.
   def page_results = results.slice((current_page - 1) * PER_PAGE, PER_PAGE) || []
 
+  # For a search nothing matches: the same search with its unknown words respelled, when that finds
+  # something under the current filters. nil otherwise.
+  def suggestion
+    return if query.blank? || color || searched.any?
+
+    words = search_words(query).map do |word|
+      next word if word.size > MAX_WORD_LENGTH || catalog.themes.any? { |t| t.search_haystack.include?(word) }
+      catalog.spelled_like(word) || (return nil)
+    end
+    respelled = words.join(" ")
+    respelled if self.class.new(catalog, params_for(q: respelled), metrics:).results.any?
+  end
+
   # How many themes each mode / hue / video chip would show with the other filters as they are.
   # No counts while a color is picked: those results are "the closest", not a fixed set.
   def mode_counts
@@ -154,19 +171,37 @@ class ThemeQuery
       filtered << t if m_ok && h_ok && v_ok
     end
 
-    @results = self.class.sort_themes(filtered, sort, metrics: @metrics)
+    @results = names_first(self.class.sort_themes(filtered, sort, metrics: @metrics))
     @mode_counts = mode_counts
     @hue_counts = hue_counts
     @video_count = video_count
   end
 
-  # The themes the search text leaves, before mode and hue.
+  # "tokyo-night" and "night tokyo" both ask for themes with both words.
+  def search_words(text) = text.downcase.split(/[\s_-]+/).reject(&:empty?).uniq.first(MAX_WORDS).presence || [ text.downcase ]
+
+  # A search puts themes named what was typed first, then those with the most of its words in their
+  # name, whatever the sort; the sort orders the themes within each of those groups.
+  def names_first(themes)
+    return themes if query.blank?
+
+    words = search_words(query)
+    typed = words.join(" ")
+    themes.each_with_index.sort_by { |t, i|
+      name = t.name_downcase
+      exact = search_words(name).join(" ") == typed
+      [ exact ? 0 : 1, words.count { |w| !name.include?(w) }, i ]
+    }.map(&:first)
+  end
+
+  # The themes that have every word of the search somewhere (name, artist, tags, description, mode
+  # or color), in any order, before the mode and hue filters.
   def searched
     @searched ||= begin
       themes = catalog.themes
       if query.present? && !@color_from_query
-        q = query.downcase
-        themes = themes.select { |t| t.search_haystack.include?(q) }
+        words = search_words(query)
+        themes = themes.select { |t| words.all? { |w| t.search_haystack.include?(w) } }
       end
       themes
     end

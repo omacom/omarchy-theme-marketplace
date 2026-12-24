@@ -2,7 +2,7 @@
     results swap underneath. Its chips, count and sort (home/_facets) do change with every result,
     so each frame response carries a fresh copy in a <template>, which gallery_controller.js moves
     into #gallery-facets (a full page renders them in place instead; never both, they are heavy). One row and sticky from `bar` (900px; the search box gives way so the rest always fits); stacked below that, where it would cover too much of the screen. %>
-<section id="themes" class="mx-auto max-w-6xl scroll-mt-14 px-4 pt-6 pb-10 sm:px-6" data-controller="gallery theme-list"
+<section id="themes" class="mx-auto max-w-6xl scroll-mt-14 px-4 pt-6 pb-10 sm:px-6" data-controller="gallery theme-list" data-gallery-step-value="<%= ThemeQuery::PHONE_STEP %>"
          data-action="turbo:before-fetch-request->gallery#remember turbo:frame-load->gallery#loaded click->theme-list#remember">
   <h2 class="sr-only">Themes</h2>
   <%# The gallery controller copies the new result count here after each change, for screen readers. %>
@@ -38,7 +38,7 @@
     <% if query.total.positive? %>
       <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-gallery-target="grid">
         <% query.shown_results.each_with_index do |theme, idx| %>
-          <%= render "themes/card", theme: theme, eager: (idx < 3) %>
+          <%= render "themes/card", theme: theme, eager: (idx < 3), class: ("max-sm:hidden" if query.folded? && idx >= ThemeQuery::PHONE_STEP) %>
         <% end %>
       </div>
       <div data-gallery-target="footer">

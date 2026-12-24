@@ -8,9 +8,12 @@ import { Controller } from "@hotwired/stimulus"
 // - scrolls back to the top of the gallery when the person was further down it, so new results
 //   are read from the start (the bar is sticky, so filters get used from deep in the grid).
 // `more` is "Load more": it fetches the next page's cards, appends them and keeps the address
-// in step, without moving the page.
+// in step, without moving the page. On phones the themes come up `step` at a time: cards past that
+// are in the page but folded away (max-sm:hidden), and "Load more" brings those up before it
+// fetches. Which are folded is read from the cards, so a page restored by Back keeps its place.
 export default class extends Controller {
-  static targets = ["status", "facets", "facetsUpdate", "grid", "footer", "shown"]
+  static targets = ["status", "facets", "facetsUpdate", "grid", "footer", "shown", "summary", "phoneSummary", "phoneCount", "more"]
+  static values = { step: Number }
 
   // Before a frame request leaves: was the top of the gallery already scrolled past?
   remember() {
@@ -47,6 +50,13 @@ export default class extends Controller {
   async more(event) {
     event.preventDefault()
     const link = event.currentTarget
+    const phone = window.matchMedia("(width < 40rem)").matches
+    const onPhone = this.cards.filter((card) => !card.classList.contains("max-sm:hidden")).length
+    if (phone && onPhone < this.cards.length) {
+      this.fold(onPhone + this.stepValue)
+      return this.arrive(this.cards[onPhone])
+    }
+
     if (link.getAttribute("aria-busy") === "true") return
     const originalLabel = link.textContent
     link.setAttribute("aria-busy", "true")
@@ -64,16 +74,39 @@ export default class extends Controller {
       const firstNew = cards.firstElementChild
       this.gridTarget.append(...cards.children)
       this.footerTarget.replaceChildren(...footer.children)
+      this.fold(phone ? onPhone + this.stepValue : Infinity)
       // Same history entry, new address: Back from a theme returns to everything loaded so far.
       history.replaceState(history.state, "", link.href)
-      firstNew?.querySelector("a")?.focus({ preventScroll: true })
-      if (this.hasShownTarget) this.announce(this.shownTarget.textContent.trim())
+      this.arrive(firstNew)
     } catch {
       link.removeAttribute("aria-busy")
       link.textContent = originalLabel
       // The address is a real page with the same themes: go there instead.
       window.location.href = link.href
     }
+  }
+
+  get cards() {
+    return [...this.gridTarget.children]
+  }
+
+  // Phones show the first `count` cards; the footer says so while any are left. Wider screens
+  // always show them all.
+  fold(count) {
+    this.cards.forEach((card, i) => card.classList.toggle("max-sm:hidden", i >= count))
+    const folded = count < this.cards.length
+    this.summaryTarget.classList.toggle("max-sm:hidden", folded)
+    this.phoneSummaryTarget.hidden = !folded
+    if (folded) this.phoneCountTarget.textContent = count.toLocaleString("en-US")
+    // The last page's link is only there for the folded cards.
+    if (this.hasMoreTarget && this.moreTarget.dataset.last === "true") this.moreTarget.hidden = !folded
+  }
+
+  // After "Load more": keyboard focus goes to the first new card, and the new count is read out.
+  arrive(card) {
+    card?.querySelector("a")?.focus({ preventScroll: true })
+    // innerText: only the summary that is showing.
+    if (this.hasShownTarget) this.announce(this.shownTarget.innerText.trim())
   }
 
   announce(text) {

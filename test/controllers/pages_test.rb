@@ -229,6 +229,17 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#gallery-facets a", count: 0
   end
 
+  test "phones start with the first few themes of the gallery" do
+    get root_path
+    assert_select "#gallery [data-slot=card]:not([class~='max-sm:hidden'])", count: ThemeQuery::PHONE_STEP
+    assert_select "[data-gallery-target=phoneSummary]:not([hidden])", /Showing #{ThemeQuery::PHONE_STEP} of/
+
+    # An address for more pages shows all it names.
+    get root_path(page: 2)
+    assert_select "#gallery [class~='max-sm:hidden']", count: 0
+    assert_select "[data-gallery-target=phoneSummary][hidden]"
+  end
+
   test "home answers load more with just the next page" do
     get root_path(page: 2), headers: { "X-Gallery-Append" => "1" }
     assert_response :success

@@ -6,6 +6,8 @@
 # split carried a single `filter=` value (all/dark/light/<hue>); those still work.
 class ThemeQuery
   PER_PAGE = 24
+  # On phones, where the gallery is one column, the page's themes come up this many at a time.
+  PHONE_STEP = 8
   MODES = { "dark" => "Dark", "light" => "Light" }.freeze
   # Spectral order, matching the registry's hue buckets.
   HUES = %w[red orange yellow green teal blue purple pink gray].freeze
@@ -94,6 +96,10 @@ class ThemeQuery
   # everything the person had on screen when they copied it.
   def shown_results = results.first(current_page * PER_PAGE)
   def shown = [ current_page * PER_PAGE, total ].min
+
+  # Whether a phone starts with only the first PHONE_STEP of them. An address that asks for more
+  # pages shows everything it names; it is also where "Load more" leads without JavaScript.
+  def folded? = page == 1 && shown > PHONE_STEP
 
   # Only the current page's themes: what "Load more" appends to the ones already on screen.
   def page_results = results.slice((current_page - 1) * PER_PAGE, PER_PAGE) || []

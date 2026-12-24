@@ -1,12 +1,16 @@
 <%# locals: query. Below the grid: how much is on screen, and the link for the next page. The href
     is a real address (that page and every one before it), so it works without JavaScript and can
-    be shared; gallery_controller.js fetches only the new cards and appends them. %>
+    be shared; gallery_controller.js fetches only the new cards and appends them.
+    On phones it first brings up the cards that are in the page but folded away (ThemeQuery#folded?),
+    so there is a link for those even when no page is left; the controller keeps both in step. %>
 <div class="mt-10 flex flex-col items-center gap-3">
   <p class="text-[13px] text-muted-foreground tabular-nums" data-gallery-target="shown">
-    <%= query.more? ? "Showing #{number_with_delimiter(query.shown)} of #{number_with_delimiter(query.total)} themes" : "All #{gallery_summary(query)} shown" %>
+    <span class="<%= "max-sm:hidden" if query.folded? %>" data-gallery-target="summary"><%= query.more? ? "Showing #{number_with_delimiter(query.shown)} of #{number_with_delimiter(query.total)} themes" : "All #{gallery_summary(query)} shown" %></span>
+    <span class="sm:hidden" data-gallery-target="phoneSummary" <%= "hidden" unless query.folded? %>>Showing <span data-gallery-target="phoneCount"><%= ThemeQuery::PHONE_STEP %></span> of <%= number_with_delimiter(query.total) %> themes</span>
   </p>
-  <% if query.more? %>
+  <% if query.more? || query.total > ThemeQuery::PHONE_STEP %>
     <%= ui_button "Load more", href: root_path(query.params_for(page: query.current_page + 1).merge(anchor: "themes")), variant: :outline, size: :lg,
-          class: "px-6 aria-busy:pointer-events-none aria-busy:opacity-60", data: { action: "gallery#more", turbo_prefetch: "false" } %>
+          class: "px-6 aria-busy:pointer-events-none aria-busy:opacity-60 #{"sm:hidden" unless query.more?}", hidden: !(query.more? || query.folded?),
+          data: { action: "gallery#more", gallery_target: "more", last: !query.more?, turbo_prefetch: "false" } %>
   <% end %>
 </div>

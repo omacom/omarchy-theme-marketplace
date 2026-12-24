@@ -67,13 +67,16 @@
                 <stop offset="0" stop-color="currentColor" stop-opacity="<%= washes[i] %>" />
                 <stop offset="1" stop-color="currentColor" stop-opacity="0" />
               </linearGradient>
+              <clipPath id="<%= id %>-<%= series[:key] %>-area"><path d="<%= chart_path(series[:values], top) %> V100 H0 Z" /></clipPath>
             <% end %>
           </defs>
           <% growth.series.each_with_index do |series, i| %>
             <% path = chart_path(series[:values], top) %>
             <%# Stretched from the baseline by the controller when the scale changes. %>
             <g class="<%= strokes[i] %> origin-bottom [transform-box:view-box] transition duration-300 ease-out motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="line">
-              <path d="<%= path %> V100 H0 Z" fill="url(#<%= id %>-<%= series[:key] %>-wash)" />
+              <%# The controller swaps the smooth wash for one that fades in square steps. %>
+              <path d="<%= path %> V100 H0 Z" fill="url(#<%= id %>-<%= series[:key] %>-wash)" data-chart-target="wash" />
+              <g clip-path="url(#<%= id %>-<%= series[:key] %>-area)" fill="currentColor" shape-rendering="crispEdges" data-opacity="<%= washes[i] %>" data-chart-target="blocks"></g>
               <path data-line d="<%= path %>" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
             </g>
           <% end %>

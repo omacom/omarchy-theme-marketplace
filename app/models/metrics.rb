@@ -96,7 +96,9 @@ class Metrics
     end
   end
 
-  attr_reader :generated_at
+  # `days` is the installs of each day that had any ({ Date => count }, oldest first), across all
+  # themes ever listed. Empty when the feed has no daily counts.
+  attr_reader :generated_at, :days, :total_installs, :week_installs
 
   def initialize(data)
     data = data.to_h.transform_keys(&:to_s)
@@ -111,6 +113,9 @@ class Metrics
         month: counts["month"].to_i
       }.freeze
     end.freeze
+    @total_installs = @themes.sum { |_, c| c[:total] }
+    @week_installs = @themes.sum { |_, c| c[:week] }
+    @days = parse_days(data["days"]).freeze
     @any = @themes.values.any? { |c| c[:total].positive? }
   end
 
@@ -120,6 +125,18 @@ class Metrics
   def month(slug) = @themes.dig(slug.to_s, :month) || 0
 
   private
+
+  def parse_days(value)
+    return {} unless value.is_a?(Hash)
+
+    value.filter_map { |day, count| (date = parse_date(day)) && [ date, count.to_i ] }.sort_by(&:first).to_h
+  end
+
+  def parse_date(value)
+    Date.iso8601(value.to_s)
+  rescue Date::Error
+    nil
+  end
 
   def parse_time(value)
     Time.iso8601(value.to_s)

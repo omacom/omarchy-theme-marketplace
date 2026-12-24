@@ -87,6 +87,14 @@ export class MetricsStore {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS total_installs (slug TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)",
     );
+    // Every day's installs across all themes, kept for good: daily_installs is pruned. The first
+    // run fills it from the days recorded before this table existed.
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS daily_totals (day TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)",
+    );
+    this.sql.exec(
+      "INSERT OR IGNORE INTO daily_totals (day, count) SELECT day, SUM(count) FROM daily_installs GROUP BY day",
+    );
     this.initialized = true;
   }
 
@@ -121,6 +129,10 @@ export class MetricsStore {
       "INSERT INTO total_installs (slug, count) VALUES (?, 1) ON CONFLICT(slug) DO UPDATE SET count = count + 1",
       slug,
     );
+    this.sql.exec(
+      "INSERT INTO daily_totals (day, count) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET count = count + 1",
+      day,
+    );
 
     if (this.lastPrunedDay !== day) {
       this.lastPrunedDay = day;
@@ -130,7 +142,8 @@ export class MetricsStore {
   }
 
   /**
-   * Return `{ generated_at, themes: { [slug]: { total, week, month } } }`.
+   * Return `{ generated_at, themes: { [slug]: { total, week, month } }, days: { [day]: installs } }`.
+   * `days` has every UTC day with an install, oldest first.
    * @param {Date} [now]
    */
   snapshot(now = new Date()) {
@@ -162,9 +175,16 @@ export class MetricsStore {
       if (!themes[slug] || themes[slug].total <= 0) delete themes[slug];
     }
 
+    /** @type {Record<string, number>} */
+    const days = {};
+    for (const row of this.sql.exec("SELECT day, count FROM daily_totals ORDER BY day").toArray()) {
+      days[String(row.day)] = Number(row.count);
+    }
+
     return {
       generated_at: now.toISOString(),
       themes,
+      days,
     };
   }
 }

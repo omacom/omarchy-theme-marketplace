@@ -10,6 +10,8 @@ Rails.application.routes.draw do
   get "artists", to: "artists#index", as: :artists
   get "artists/:login", to: "artists#show", as: :artist, constraints: { login: /[A-Za-z0-9-]+/ }
 
+  get "stats", to: "stats#show", as: :stats
+
   # Share cards for og:image (OgImagesController).
   get "themes/:slug/og.jpg", to: "og_images#theme", as: :theme_og_image, constraints: { slug: %r{[^/]+} }, format: false
   get "collections/:slug/og.jpg", to: "og_images#collection", as: :collection_og_image, constraints: { slug: /[a-z0-9-]+/ }, format: false

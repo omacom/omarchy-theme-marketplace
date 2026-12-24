@@ -1,0 +1,67 @@
+<% content_for :title, titled("Stats") %>
+<% content_for :description, "Themes, artists and installs in the Omarchy marketplace, today and over time." %>
+<% content_for :head do %>
+  <%= render "shared/social_meta", url: stats_url %>
+<% end %>
+<% catalog_growth = @stats.catalog_growth
+   install_growth = @stats.install_growth
+   themes_boards = @stats.top_themes %>
+<section class="border-b border-border">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Stats</h1>
+    <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">The marketplace in numbers, today and over time.</p>
+
+    <div class="mt-8"><%= render "shared/stat_tiles", stats: @stats.tiles %></div>
+
+    <div class="mt-4 flex flex-col gap-4">
+      <% if catalog_growth.drawable? %>
+        <%= render "stats/growth", id: "catalog-growth", growth: catalog_growth, title: "Themes and artists over time",
+              description: "Everything in the catalog today, by the day it was first listed." %>
+      <% end %>
+      <% if install_growth.drawable? %>
+        <%= render "stats/growth", id: "install-growth", growth: install_growth, title: "Installs over time",
+              description: "Total installs since counting began on #{install_growth.dates.first.strftime("%B %-d, %Y")}. Days are in UTC." %>
+      <% end %>
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <%= render "stats/bars", title: "Themes by color",
+            rows: @stats.hues.map { |h| h.merge(href: root_path(hue: h[:key], anchor: "themes"), color: ThemeQuery::HUE_SWATCHES[h[:key]]) } %>
+      <% if (tags = @stats.tags).any? %>
+        <%= render "stats/bars", title: "Popular tags", rows: tags, fade: true %>
+      <% end %>
+    </div>
+
+    <div class="mt-4 grid gap-4 <%= "lg:grid-cols-3" if themes_boards.many? %>">
+      <% themes_boards.each do |board| %>
+        <%= ui_card id: "top-themes-#{board[:key]}" do %>
+          <%= ui_card_header do %>
+            <%= content_tag :h2, board[:label], class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
+          <% end %>
+          <%= ui_card_content do %>
+            <ol class="flex flex-col divide-y divide-border">
+              <% board[:rows].each_with_index do |(theme, count), i| %>
+                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <span class="w-4 shrink-0 text-right font-heading text-sm text-muted-foreground tabular-nums"><%= i + 1 %></span>
+                  <%= image_tag theme.thumb, alt: "", width: 57, height: 32, loading: "lazy", style: "background-color: #{theme.placeholder}",
+                        class: "h-8 w-[57px] shrink-0 border border-border object-cover" %>
+                  <span class="min-w-0 flex-1">
+                    <a href="<%= theme_path(theme) %>" class="block truncate text-sm/5 font-medium hover:text-primary"><%= theme.name %></a>
+                    <span class="block truncate text-muted-foreground"><%= theme.artist_login %></span>
+                  </span>
+                  <span class="flex shrink-0 items-center gap-1 tabular-nums" title="<%= pluralize(number_with_delimiter(count), board[:unit]) %>">
+                    <%= icon board[:icon], class: "size-3.5" %><%= number_with_delimiter(count) %>
+                  </span>
+                </li>
+              <% end %>
+            </ol>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if (top_artists = @stats.top_artists).any? %>
+      <div class="mt-4"><%= render "shared/top_artists", top_artists: top_artists %></div>
+    <% end %>
+  </div>
+</section>

@@ -1,6 +1,4 @@
 class HomeController < ApplicationController
-  TOP_ARTISTS = 5
-
   def index
     @query = ThemeQuery.new(catalog, params, metrics: metrics)
     # The same address answers three ways: the page, the gallery frame, and "Load more".
@@ -16,7 +14,7 @@ class HomeController < ApplicationController
     return if turbo_frame_request?
 
     @stats = build_stats
-    @top_artists = build_top_artists
+    @top_artists = Stats.new(catalog, metrics).top_artists
   end
 
   private
@@ -40,31 +38,5 @@ class HomeController < ApplicationController
       { label: "Light themes", value: light, icon: :sun, pct: pct.(light),
         detail: "#{pct.(light)}% of the catalog" }
     ]
-  end
-
-  def build_top_artists
-    base = catalog.artist_stats
-    return [] if base.empty?
-
-    stats = base.map do |a|
-      a.merge(installs: (metrics.any? ? a[:slugs].sum { |s| metrics.total(s) } : 0))
-    end
-
-    boards = []
-    if metrics.any?
-      boards << {
-        key: "installs", label: "Installs", href: artists_path(sort: "installs"),
-        artists: stats.sort_by { |a| [ -a[:installs], -a[:stars], -a[:count], a[:login].downcase ] }.first(TOP_ARTISTS)
-      }
-    end
-    boards << {
-      key: "stars", label: "Stars", href: artists_path(sort: "stars"),
-      artists: stats.sort_by { |a| [ -a[:stars], -a[:count], a[:login].downcase ] }.first(TOP_ARTISTS)
-    }
-    boards << {
-      key: "themes", label: "Themes", href: artists_path(sort: "themes"),
-      artists: stats.first(TOP_ARTISTS)
-    }
-    boards
   end
 end

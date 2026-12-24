@@ -54,6 +54,40 @@ class PagesTest < ActionDispatch::IntegrationTest
     Metrics.define_singleton_method(:current, original)
   end
 
+  test "stats shows the figures and catalog growth without install counts" do
+    get stats_path
+    assert_response :success
+    assert_select "h1", "Stats"
+    assert_select "#catalog-growth path[data-line]", count: 2
+    assert_select "#catalog-growth button[aria-pressed=true]", count: 2
+    assert_select "#catalog-growth tbody tr:first-of-type td:first-of-type", text: ActiveSupport::NumberHelper.number_to_delimited(Catalog.new(Catalog.snapshot).size)
+    assert_select "#install-growth, #top-themes-installs", count: 0
+    assert_select "#top-themes-stars li", count: Stats::TOP
+
+    get root_path
+    assert_select "#figures a[href=?]", stats_path, text: "All stats"
+  end
+
+  test "stats shows installs over time when the feed has daily counts" do
+    original = Metrics.method(:current)
+    Metrics.define_singleton_method(:current) do
+      Metrics.new("generated_at" => "2026-12-24T18:00:00Z", "themes" => { "nujabes" => { "total" => 1234, "week" => 10, "month" => 25 } },
+        "days" => { "2026-12-23" => 1200, "2026-12-24" => 34 })
+    end
+
+    get stats_path
+    assert_response :success
+    assert_select "#install-growth" do
+      assert_select "path[data-line]", count: 1
+      assert_select "button", count: 0
+      assert_select "tbody tr:first-of-type td", text: "1,234"
+      assert_select "[data-slot=card-description]", /December 23, 2026/
+    end
+    assert_select "#top-themes-installs li:first-of-type a[href=?]", theme_path("nujabes")
+  ensure
+    Metrics.define_singleton_method(:current, original)
+  end
+
   test "home filters, searches and pages via params" do
     get root_path(mode: "light", hue: "blue")
     assert_response :success
@@ -597,10 +631,11 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_includes locs, root_url
     assert_includes locs, guide_url
     assert_includes locs, artists_url
+    assert_includes locs, stats_url
     assert_includes locs, theme_url("nujabes")
     assert_includes locs, artist_url("HalmyLyseas")
     assert_includes locs, collections_url
-    assert_equal 4 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
+    assert_equal 5 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
     nujabes = xml.xpath("//url[loc=$loc]/lastmod", nil, loc: theme_url("nujabes")).text
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
   end

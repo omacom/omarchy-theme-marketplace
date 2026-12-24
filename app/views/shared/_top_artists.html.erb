@@ -1,0 +1,50 @@
+<%# The Top artists leaderboard, one tab per board (Stats#top_artists). %>
+<div data-controller="tabs">
+  <%= ui_card do %>
+    <%= ui_card_header class: "items-center" do %>
+      <div class="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2">
+        <%= ui_card_title "Top artists" %>
+        <div role="tablist" aria-label="Rank top artists by" class="flex items-baseline gap-4">
+          <% top_artists.each_with_index do |board, i| %>
+            <button type="button" role="tab" id="top-artists-<%= board[:key] %>-tab"
+                    aria-controls="top-artists-<%= board[:key] %>-panel" aria-selected="<%= i.zero? %>" tabindex="<%= i.zero? ? 0 : -1 %>"
+                    data-href="<%= artists_path(sort: board[:key]) %>" data-tabs-target="tab" data-action="tabs#pick keydown->tabs#key"
+                    class="group relative cursor-pointer pb-1 font-heading text-[11px] tracking-widest whitespace-nowrap text-muted-foreground uppercase transition-colors hover:text-foreground aria-selected:text-foreground pointer-coarse:py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <%= board[:label] %>
+              <span class="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-primary transition-transform group-aria-selected:scale-x-100" aria-hidden="true"></span>
+            </button>
+          <% end %>
+        </div>
+      </div>
+      <div data-slot="card-action" class="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
+        <%= ui_button "All artists", href: artists_path, variant: :outline, size: :sm, data: { tabs_target: "more" } %>
+      </div>
+    <% end %>
+    <%= ui_card_content do %>
+      <% top_artists.each_with_index do |board, i| %>
+        <ol role="tabpanel" id="top-artists-<%= board[:key] %>-panel" aria-labelledby="top-artists-<%= board[:key] %>-tab"
+            data-tabs-target="panel" <%= "hidden" unless i.zero? %> class="flex flex-col divide-y divide-border">
+          <% board[:artists].each_with_index do |artist, rank| %>
+            <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <span class="w-4 shrink-0 text-right font-heading text-sm text-muted-foreground tabular-nums"><%= rank + 1 %></span>
+              <%= image_tag "https://github.com/#{artist[:login]}.png?size=64", alt: "", width: 32, height: 32, loading: "lazy",
+                    class: "size-8 shrink-0 border border-border object-cover" %>
+              <a href="<%= artist_path(artist[:login]) %>" class="min-w-0 flex-1 truncate text-sm font-medium hover:text-primary"><%= artist[:login] %></a>
+              <span class="<%= board[:key] == "themes" ? "text-foreground" : "hidden sm:inline text-muted-foreground" %> shrink-0 text-xs tabular-nums"><%= pluralize(artist[:count], "theme") %></span>
+              <% if artist[:stars].positive? %>
+                <span class="flex shrink-0 items-center gap-1 text-xs tabular-nums <%= board[:key] == "stars" ? "text-foreground" : "text-muted-foreground" %>" title="GitHub stars across their themes">
+                  <%= icon :star, class: "size-3.5" %><%= number_with_delimiter(artist[:stars]) %>
+                </span>
+              <% end %>
+              <% if artist[:installs].positive? %>
+                <span class="flex shrink-0 items-center gap-1 text-xs tabular-nums <%= board[:key] == "installs" ? "text-foreground" : "text-muted-foreground" %>" title="Installs across their themes">
+                  <%= icon :download, class: "size-3.5" %><%= number_with_delimiter(artist[:installs]) %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

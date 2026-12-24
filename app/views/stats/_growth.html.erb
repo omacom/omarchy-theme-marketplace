@@ -1,0 +1,126 @@
+<%# A line chart of running totals (Stats::Growth). It is complete without JavaScript;
+    chart_controller.js adds the readout for the day under the pointer or picked with the arrow
+    keys and, with more than one line, lets the legend show and hide each. Every value is also in
+    the table below it.
+    Each line has its own scale, and the chart uses that of the tallest line showing: all the
+    scales are in the page and one is visible. The lines are drawn to the first one used. %>
+<% strokes = %w[text-primary text-chart-1]
+   swatches = %w[bg-primary bg-chart-1]
+   halos = %w[ring-primary/25 ring-chart-1/20]
+   washes = [ 0.35, 0.14 ]
+   scales = growth.series.map { |s| chart_ticks(s[:values].max) }
+   scale = scales.each_index.max_by { |i| scales[i].last }
+   top = scales[scale].last
+   toggles = growth.series.many?
+   summary = growth.series.map { |s| "#{number_with_delimiter(s[:values].last)} #{s[:label].downcase}" }.to_sentence %>
+<%= ui_card id: id, class: "overflow-visible" do %>
+  <%= ui_card_header do %>
+    <%= content_tag :h2, title, class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
+    <%= ui_card_description description %>
+  <% end %>
+  <%= content_tag :div, class: UiHelper::CARD_CONTENT, data: { slot: "card-content", controller: "chart",
+        chart_tops_value: scales.map(&:last).to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
+        chart_series_value: growth.series.map { |s| s[:values] }.to_json } do %>
+    <ul class="flex flex-wrap gap-2" <% if toggles %>aria-label="Lines to show"<% end %>>
+      <% growth.series.each_with_index do |series, i| %>
+        <li>
+          <%= content_tag (toggles ? :button : :div),
+                class: "flex items-center gap-2.5 text-[13px] #{"cursor-pointer border border-border px-3 py-1.5 transition hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[pressed=false]:border-dashed aria-[pressed=false]:opacity-50 pointer-coarse:py-2.5" if toggles}",
+                **(toggles ? { type: "button", "aria-pressed": true, data: { chart_target: "toggle", action: "chart#toggle" } } : {}) do %>
+            <span class="size-2 rounded-full <%= swatches[i] %>" aria-hidden="true"></span>
+            <span class="text-muted-foreground"><%= series[:label] %></span>
+            <span class="font-semibold"><%= number_with_delimiter(series[:values].last) %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <div class="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+      <%# The widest label holds the column open; the labels themselves sit on their gridlines. %>
+      <div class="relative text-right text-[11px] text-muted-foreground tabular-nums" aria-hidden="true">
+        <span class="invisible"><%= number_with_delimiter(top) %></span>
+        <% scales.each_with_index do |ticks, i| %>
+          <div class="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="axis" <%= "data-off" unless i == scale %>>
+            <% ticks.each do |tick| %>
+              <span class="absolute right-0 -translate-y-1/2 leading-none" style="top: <%= chart_y(tick, ticks.last) %>%"><%= number_with_delimiter(tick) %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <div class="relative h-60 cursor-crosshair touch-pan-y outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-80" tabindex="0" role="img"
+           aria-label="<%= title %>: <%= summary %> on <%= growth.dates.last.strftime("%B %-d, %Y") %>. Use the arrow keys to read other days."
+           data-chart-target="plot"
+           data-action="pointermove->chart#point pointerdown->chart#point pointerleave->chart#leave focus->chart#focus blur->chart#hide keydown->chart#key">
+        <% scales.each_with_index do |ticks, i| %>
+          <div class="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="grid" <%= "data-off" unless i == scale %>>
+            <% ticks.drop(1).each do |tick| %>
+              <span class="absolute inset-x-0 h-px bg-border/30" style="top: <%= chart_y(tick, ticks.last) %>%"></span>
+            <% end %>
+          </div>
+        <% end %>
+        <span class="absolute inset-x-0 top-full h-px bg-border"></span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+          <defs>
+            <% growth.series.each_with_index do |series, i| %>
+              <linearGradient id="<%= id %>-<%= series[:key] %>-wash" x1="0" y1="0" x2="0" y2="1" class="<%= strokes[i] %>">
+                <stop offset="0" stop-color="currentColor" stop-opacity="<%= washes[i] %>" />
+                <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+              </linearGradient>
+            <% end %>
+          </defs>
+          <% growth.series.each_with_index do |series, i| %>
+            <% path = chart_path(series[:values], top) %>
+            <%# Stretched from the baseline by the controller when the scale changes. %>
+            <g class="<%= strokes[i] %> origin-bottom [transform-box:view-box] transition duration-300 ease-out motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="line">
+              <path d="<%= path %> V100 H0 Z" fill="url(#<%= id %>-<%= series[:key] %>-wash)" />
+              <path data-line d="<%= path %>" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            </g>
+          <% end %>
+        </svg>
+        <span class="absolute inset-y-0 w-px bg-linear-to-b from-transparent via-muted-foreground to-muted-foreground" data-chart-target="crosshair" hidden></span>
+        <% growth.series.each_with_index do |series, i| %>
+          <span class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 <%= halos[i] %> <%= swatches[i] %>"
+                style="left: 100%; top: <%= chart_y(series[:values].last, top) %>%" data-chart-target="dot"></span>
+        <% end %>
+        <div class="pointer-events-none absolute top-0 z-10 border border-border bg-popover px-3 py-2 text-xs whitespace-nowrap text-popover-foreground shadow-lg" data-chart-target="tooltip" role="status" hidden>
+          <p class="text-muted-foreground" data-chart-target="date"></p>
+          <% growth.series.each_with_index do |series, i| %>
+            <p class="mt-1 flex items-center gap-2 [&[hidden]]:hidden" data-chart-target="row">
+              <span class="size-2 rounded-full <%= swatches[i] %>" aria-hidden="true"></span>
+              <span class="font-semibold tabular-nums" data-chart-target="value"></span>
+              <span class="text-muted-foreground"><%= series[:label].downcase %></span>
+              <span class="ml-auto pl-2 text-muted-foreground tabular-nums" data-chart-target="change"></span>
+            </p>
+          <% end %>
+        </div>
+      </div>
+      <div class="relative col-start-2 mt-2 h-4 text-[11px] text-muted-foreground" aria-hidden="true">
+        <% chart_dates(growth.dates).each do |date, left| %>
+          <span class="absolute whitespace-nowrap <%= left.zero? ? "" : (left == 100 ? "-translate-x-full" : "-translate-x-1/2") %>" style="left: <%= left %>%"><%= date.strftime("%b %-d") %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <details class="mt-4">
+      <summary class="w-fit cursor-pointer text-muted-foreground hover:text-foreground pointer-coarse:py-1.5">View as table</summary>
+      <div class="mt-3 max-h-72 overflow-y-auto border border-border" tabindex="0" role="region" aria-label="<%= title %>, by day">
+        <table class="w-full text-left tabular-nums">
+          <thead class="sticky top-0 bg-muted">
+            <tr>
+              <th scope="col" class="px-3 py-2 font-medium">Date</th>
+              <% growth.series.each do |series| %><th scope="col" class="px-3 py-2 text-right font-medium"><%= series[:label] %></th><% end %>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% (growth.dates.size - 1).downto(0) do |i| %>
+              <tr>
+                <th scope="row" class="px-3 py-1.5 font-normal text-muted-foreground"><time datetime="<%= growth.dates[i].iso8601 %>"><%= growth.dates[i].strftime("%b %-d, %Y") %></time></th>
+                <% growth.series.each do |series| %><td class="px-3 py-1.5 text-right"><%= number_with_delimiter(series[:values][i]) %></td><% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  <% end %>
+<% end %>

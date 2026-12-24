@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ContainerRunner, buildEdgeCacheKey, fetchWithEdgeCache, prepareRequest } from "./runtime.mjs";
+import { DatabaseSync } from "node:sqlite";
 import { MetricsStore, isMetricsEndpoint, parseThemeInstallSlug } from "./metrics.mjs";
 
 const dockerignoreLines = new Set(
@@ -237,47 +238,13 @@ test("fetchWithEdgeCache caches public 200 GET responses and bypasses HEAD, /ran
   assert.equal(originCalls, 4);
 });
 
-function createFakeSql() {
-  /** @type {Map<string, number>} */
-  const daily = new Map();
-  /** @type {Map<string, number>} */
-  const totals = new Map();
+/** The Durable Object's `sql.exec` over a real in-memory SQLite database. */
+function createSql() {
+  const db = new DatabaseSync(":memory:");
   return {
-    daily,
-    totals,
     exec(query, ...bindings) {
-      if (query.startsWith("CREATE TABLE")) return { toArray: () => [] };
-      if (query.startsWith("INSERT INTO daily_installs")) {
-        const [day, slug] = bindings;
-        const k = `${day}\0${slug}`;
-        daily.set(k, (daily.get(k) || 0) + 1);
-        return { toArray: () => [] };
-      }
-      if (query.startsWith("INSERT INTO total_installs")) {
-        const [slug] = bindings;
-        totals.set(String(slug), (totals.get(String(slug)) || 0) + 1);
-        return { toArray: () => [] };
-      }
-      if (query.startsWith("DELETE FROM daily_installs")) {
-        const cutoff = String(bindings[0]);
-        for (const k of [...daily.keys()]) {
-          if (k.split("\0")[0] < cutoff) daily.delete(k);
-        }
-        return { toArray: () => [] };
-      }
-      if (query.startsWith("SELECT slug, count FROM total_installs")) {
-        return { toArray: () => [...totals.entries()].map(([slug, count]) => ({ slug, count })) };
-      }
-      if (query.startsWith("SELECT day, slug, count FROM daily_installs")) {
-        const cutoff = String(bindings[0]);
-        const rows = [];
-        for (const [k, count] of daily.entries()) {
-          const [day, slug] = k.split("\0");
-          if (day >= cutoff) rows.push({ day, slug, count });
-        }
-        return { toArray: () => rows };
-      }
-      throw new Error(`Unexpected SQL: ${query}`);
+      const rows = db.prepare(query).all(...bindings);
+      return { toArray: () => rows };
     },
   };
 }
@@ -308,7 +275,7 @@ test("parseThemeInstallSlug matches live theme JSON fetches and skips crawlers",
 });
 
 test("MetricsStore deduplicates per IP/slug/day, aggregates 7d/30d/total, and prunes old rows", async () => {
-  const sql = createFakeSql();
+  const sql = createSql();
   const store = new MetricsStore({ sql, salt: "test-salt" });
 
   assert.equal(await store.record("nord", "1.2.3.4", new Date("2026-10-01T12:00:00Z")), true);
@@ -318,5 +285,17 @@ test("MetricsStore deduplicates per IP/slug/day, aggregates 7d/30d/total, and pr
 
   const snap = store.snapshot(new Date("2026-12-22T12:00:00Z"));
   assert.deepEqual(snap.themes.nord, { total: 3, week: 1, month: 2 });
-  assert.equal(sql.daily.has("2026-10-01\0nord"), false, "rows older than 45d pruned");
+  assert.deepEqual(snap.days, { "2026-10-01": 1, "2026-12-01": 1, "2026-12-20": 1 }, "daily totals are never pruned");
+  const oldRows = sql.exec("SELECT * FROM daily_installs WHERE day = ?", "2026-10-01").toArray();
+  assert.equal(oldRows.length, 0, "rows older than 45d pruned");
+});
+
+test("MetricsStore fills daily totals from installs recorded before they were kept, once", async () => {
+  const sql = createSql();
+  sql.exec("CREATE TABLE daily_installs (day TEXT NOT NULL, slug TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, slug))");
+  sql.exec("INSERT INTO daily_installs VALUES ('2026-12-23', 'nord', 4), ('2026-12-23', 'dune', 3), ('2026-12-24', 'nord', 2)");
+
+  await new MetricsStore({ sql }).record("dune", "1.2.3.4", new Date("2026-12-24T12:00:00Z"));
+  const restarted = new MetricsStore({ sql });
+  assert.deepEqual(restarted.snapshot(new Date("2026-12-24T13:00:00Z")).days, { "2026-12-23": 7, "2026-12-24": 3 });
 });

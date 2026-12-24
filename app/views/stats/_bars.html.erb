@@ -1,0 +1,28 @@
+<%# Ranked or ordered counts as horizontal bars: rows of
+    { label:, count:, href: (optional), color: (optional, else the accent) }. With `fade: true` the
+    shorter a bar is, the fainter. %>
+<% fade = local_assigns[:fade]
+   max = rows.map { |r| r[:count] }.max %>
+<%= ui_card do %>
+  <%= ui_card_header do %>
+    <%= content_tag :h2, title, class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
+  <% end %>
+  <%= ui_card_content do %>
+    <ul class="flex flex-col gap-1">
+      <% rows.each do |row| %>
+        <li class="relative grid grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-3 py-1 text-[13px] <%= "group" if row[:href] %>">
+          <% if row[:href] %>
+            <a href="<%= row[:href] %>" class="truncate group-hover:text-primary after:absolute after:inset-0"><%= row[:label] %></a>
+          <% else %>
+            <span class="truncate"><%= row[:label] %></span>
+          <% end %>
+          <% share = row[:count].fdiv(max)
+             style = [ "width: #{(share * 100).round(1)}%", ("background-color: #{row[:color]}" if row[:color]),
+                       ("opacity: #{(0.2 + 0.8 * share).round(2)}" if fade) ].compact.join("; ") %>
+          <span class="h-2 rounded-r-[4px] bg-primary" style="<%= style %>" aria-hidden="true"></span>
+          <span class="text-right text-muted-foreground tabular-nums"><%= number_with_delimiter(row[:count]) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

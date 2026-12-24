@@ -1,6 +1,6 @@
 <%# A line chart of running totals (Stats::Growth). It is complete without JavaScript;
     chart_controller.js adds the readout for the day under the pointer or picked with the arrow
-    keys and, with more than one line, lets the legend show and hide each. Every value is also in
+    keys, the change over a period dragged across (or picked with Shift and the arrow keys) and, with more than one line, lets the legend show and hide each. Every value is also in
     the table below it.
     Each line has its own scale, and the chart uses that of the tallest line showing: all the
     scales are in the page and one is visible. The lines are drawn to the first one used. %>
@@ -47,10 +47,10 @@
           </div>
         <% end %>
       </div>
-      <div class="relative h-60 cursor-crosshair touch-pan-y outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-80" tabindex="0" role="img"
-           aria-label="<%= title %>: <%= summary %> on <%= growth.dates.last.strftime("%B %-d, %Y") %>. Use the arrow keys to read other days."
+      <div class="relative h-60 cursor-crosshair touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-80" tabindex="0" role="img"
+           aria-label="<%= title %>: <%= summary %> on <%= growth.dates.last.strftime("%B %-d, %Y") %>. Use the arrow keys to read other days, with Shift to measure the change between two."
            data-chart-target="plot"
-           data-action="pointermove->chart#point pointerdown->chart#point pointerleave->chart#leave focus->chart#focus blur->chart#hide keydown->chart#key">
+           data-action="pointermove->chart#point pointerdown->chart#press pointerup->chart#release pointercancel->chart#release pointerleave->chart#leave focus->chart#focus blur->chart#hide keydown->chart#key">
         <% scales.each_with_index do |ticks, i| %>
           <div class="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="grid" <%= "data-off" unless i == scale %>>
             <% ticks.drop(1).each do |tick| %>
@@ -77,7 +77,11 @@
             </g>
           <% end %>
         </svg>
+        <span class="absolute inset-y-0 border-x border-muted-foreground bg-foreground/10" data-chart-target="range" hidden></span>
         <span class="absolute inset-y-0 w-px bg-linear-to-b from-transparent via-muted-foreground to-muted-foreground" data-chart-target="crosshair" hidden></span>
+        <% growth.series.each_index do |i| %>
+          <span class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 <%= halos[i] %> <%= swatches[i] %>" data-chart-target="startDot" hidden></span>
+        <% end %>
         <% growth.series.each_with_index do |series, i| %>
           <span class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 <%= halos[i] %> <%= swatches[i] %>"
                 style="left: 100%; top: <%= chart_y(series[:values].last, top) %>%" data-chart-target="dot"></span>

@@ -63,9 +63,6 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#catalog-growth tbody tr:first-of-type td:first-of-type", text: ActiveSupport::NumberHelper.number_to_delimited(Catalog.new(Catalog.snapshot).size)
     assert_select "#install-growth, #top-themes-installs", count: 0
     assert_select "#top-themes-stars li", count: Stats::TOP
-
-    get root_path
-    assert_select "#figures a[href=?]", stats_path, text: "All stats"
   end
 
   test "stats shows installs over time when the feed has daily counts" do
@@ -631,11 +628,10 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_includes locs, root_url
     assert_includes locs, guide_url
     assert_includes locs, artists_url
-    assert_includes locs, stats_url
     assert_includes locs, theme_url("nujabes")
     assert_includes locs, artist_url("HalmyLyseas")
     assert_includes locs, collections_url
-    assert_equal 5 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
+    assert_equal 4 + catalog.collections.size + catalog.size + catalog.artists.size, locs.size
     nujabes = xml.xpath("//url[loc=$loc]/lastmod", nil, loc: theme_url("nujabes")).text
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
   end

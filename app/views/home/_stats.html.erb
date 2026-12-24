@@ -6,8 +6,5 @@
     <% if top_artists.present? %>
       <div class="mt-4"><%= render "shared/top_artists", top_artists: top_artists %></div>
     <% end %>
-    <div class="mt-4 flex justify-end">
-      <%= ui_button "All stats", href: stats_path, variant: :outline, size: :sm %>
-    </div>
   </div>
 </section>

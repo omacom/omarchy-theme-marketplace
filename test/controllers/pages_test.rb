@@ -116,11 +116,16 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   test "home shows the featured themes above the gallery" do
-    get root_path
-    assert_response :success
-    assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.new(Catalog.snapshot).find_collection("featured").size, 3 ].min
-    assert_select "#gallery [data-slot=card]", count: 24
-    assert_select "#gallery-search[name=q]"
+    # Out of season, so Featured is alone and does not rotate, whatever the snapshot's collections.
+    with_collections do
+      travel_to Date.new(2026, 7, 1) do
+        get root_path
+        assert_response :success
+        assert_select "section[aria-labelledby=featured-heading] [data-slot=card]", count: [ Catalog.current.find_collection("featured").size, 3 ].min
+        assert_select "#gallery [data-slot=card]", count: 24
+        assert_select "#gallery-search[name=q]"
+      end
+    end
   end
 
   test "home rotates featured with a collection that is in season" do
@@ -179,7 +184,7 @@ class PagesTest < ActionDispatch::IntegrationTest
       end
     end
 
-    get collection_path("winter")
+    get collection_path("no-such-collection")
     assert_response :not_found
     get collection_path("featured")
     assert_response :success

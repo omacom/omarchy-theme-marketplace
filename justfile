@@ -31,9 +31,9 @@ lint:
 fix:
     bin/rubocop -a
 
-# Gem, importmap and code security scans
+# Gem (against the latest advisories), importmap and code security scans
 security:
-    bin/bundler-audit
+    bin/bundler-audit check --update
     bin/importmap audit
     bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 

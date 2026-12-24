@@ -18,9 +18,7 @@
 
         <div class="mt-auto flex flex-col gap-1.5 sm:gap-2">
           <% if stat[:pct] %>
-            <div class="h-1 w-full overflow-hidden bg-muted" role="presentation">
-              <div class="h-full bg-primary" style="width: <%= stat[:pct] %>%"></div>
-            </div>
+            <%= render "shared/square_bar", pct: stat[:pct] %>
           <% end %>
           <span class="text-xs text-muted-foreground sm:text-[13px]"><%= stat[:detail] %></span>
         </div>

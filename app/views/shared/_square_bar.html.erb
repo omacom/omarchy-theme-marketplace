@@ -1,0 +1,9 @@
+<%# A bar filled to `pct` percent, in 8px squares 2px apart like a terminal's progress bar; `color`
+    (else the accent) and `opacity` are optional. A mask cuts the squares out, and widths are rounded
+    to whole ones (at least one), ending inside the gap so no sliver of the next one shows. %>
+<% style = [ "width: #{pct}%", "width: calc(max(10px, round(#{pct}% + 1px, 10px)) - 1px)",
+             ("background-color: #{local_assigns[:color]}" if local_assigns[:color]),
+             ("opacity: #{local_assigns[:opacity]}" if local_assigns[:opacity]) ].compact.join("; ") %>
+<span class="block h-2 w-[calc(round(down,100%,10px)-1px)] bg-muted/60 [mask-image:repeating-linear-gradient(to_right,#000_0_8px,transparent_8px_10px)]" aria-hidden="true">
+  <span class="block h-full bg-primary" style="<%= style %>"></span>
+</span>

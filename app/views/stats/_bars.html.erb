@@ -16,10 +16,8 @@
           <% else %>
             <span class="truncate"><%= row[:label] %></span>
           <% end %>
-          <% share = row[:count].fdiv(max)
-             style = [ "width: #{(share * 100).round(1)}%", ("background-color: #{row[:color]}" if row[:color]),
-                       ("opacity: #{(0.2 + 0.8 * share).round(2)}" if fade) ].compact.join("; ") %>
-          <span class="h-2 rounded-r-[4px] bg-primary" style="<%= style %>" aria-hidden="true"></span>
+          <% share = row[:count].fdiv(max) %>
+          <%= render "shared/square_bar", pct: (share * 100).round(1), color: row[:color], opacity: (fade ? (0.2 + 0.8 * share).round(2) : nil) %>
           <span class="text-right text-muted-foreground tabular-nums"><%= number_with_delimiter(row[:count]) %></span>
         </li>
       <% end %>

@@ -5,7 +5,7 @@
    max = rows.map { |r| r[:count] }.max %>
 <%= ui_card do %>
   <%= ui_card_header do %>
-    <%= content_tag :h2, title, class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
+    <%= content_tag :h2, title, class: ChartHelper::CHART_TITLE, data: { slot: "card-title" } %>
   <% end %>
   <%= ui_card_content do %>
     <ul class="flex flex-col gap-1">

@@ -15,12 +15,10 @@
 
     <div class="mt-4 flex flex-col gap-4">
       <% if catalog_growth.drawable? %>
-        <%= render "stats/growth", id: "catalog-growth", growth: catalog_growth, title: "Themes and artists over time",
-              description: "Everything in the catalog today, by the day it was first listed." %>
+        <%= render "stats/growth", id: "catalog-growth", growth: catalog_growth, title: "Themes and artists" %>
       <% end %>
       <% if install_growth.drawable? %>
-        <%= render "stats/growth", id: "install-growth", growth: install_growth, title: "Installs over time",
-              description: "Total installs since counting began on #{install_growth.dates.first.strftime("%B %-d, %Y")}. Days are in UTC." %>
+        <%= render "stats/growth", id: "install-growth", growth: install_growth, title: "Installs" %>
       <% end %>
     </div>
 
@@ -36,7 +34,7 @@
       <% themes_boards.each do |board| %>
         <%= ui_card id: "top-themes-#{board[:key]}" do %>
           <%= ui_card_header do %>
-            <%= content_tag :h2, board[:label], class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
+            <%= content_tag :h2, board[:label], class: ChartHelper::LIST_TITLE, data: { slot: "card-title" } %>
           <% end %>
           <%= ui_card_content do %>
             <ol class="flex flex-col divide-y divide-border">

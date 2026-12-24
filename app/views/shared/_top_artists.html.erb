@@ -3,7 +3,7 @@
   <%= ui_card do %>
     <%= ui_card_header class: "items-center" do %>
       <div class="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2">
-        <%= ui_card_title "Top artists" %>
+        <%= content_tag :div, "Top artists", class: ChartHelper::LIST_TITLE, data: { slot: "card-title" } %>
         <div role="tablist" aria-label="Rank top artists by" class="flex items-baseline gap-4">
           <% top_artists.each_with_index do |board, i| %>
             <button type="button" role="tab" id="top-artists-<%= board[:key] %>-tab"

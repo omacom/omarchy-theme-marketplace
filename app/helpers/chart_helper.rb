@@ -2,6 +2,11 @@
 # box, in units of 0-100 both ways; the labels are HTML placed by percentage, so they keep their
 # size at every width.
 module ChartHelper
+  # Chart titles on the stats page, in the type of the header's nav, and the quieter titles of the
+  # ranked lists: its theme boards and the Top artists leaderboard.
+  CHART_TITLE = "font-mono text-xs font-semibold tracking-[.05em] uppercase"
+  LIST_TITLE = "font-mono text-sm font-medium"
+
   MAX_TICKS = 5
   MAX_MONTHS = 4
   # A date label closer than this to either end (percent of the width) would run into the first or

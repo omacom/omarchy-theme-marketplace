@@ -13,29 +13,30 @@
    top = scales[scale].last
    toggles = growth.series.many?
    summary = growth.series.map { |s| "#{number_with_delimiter(s[:values].last)} #{s[:label].downcase}" }.to_sentence %>
-<%= ui_card id: id, class: "overflow-visible" do %>
+<%= ui_card id: id, class: "overflow-visible", data: { controller: "chart",
+      chart_tops_value: scales.map(&:last).to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
+      chart_series_value: growth.series.map { |s| s[:values] }.to_json } do %>
   <%= ui_card_header do %>
-    <%= content_tag :h2, title, class: UiHelper::CARD_TITLE, data: { slot: "card-title" } %>
-    <%= ui_card_description description %>
+    <%# The legend is in the top right corner, or under the title where they don't fit side by side. %>
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <%= content_tag :h2, title, class: ChartHelper::CHART_TITLE, data: { slot: "card-title" } %>
+      <ul class="flex flex-wrap gap-2" <% if toggles %>aria-label="Lines to show"<% end %>>
+        <% growth.series.each_with_index do |series, i| %>
+          <li>
+            <%= content_tag (toggles ? :button : :div),
+                  class: "flex items-center gap-2.5 text-[13px] #{"cursor-pointer border border-border px-3 py-1.5 transition hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[pressed=false]:border-dashed aria-[pressed=false]:opacity-50 pointer-coarse:py-2.5" if toggles}",
+                  **(toggles ? { type: "button", "aria-pressed": true, data: { chart_target: "toggle", action: "chart#toggle" } } : {}) do %>
+              <span class="size-2 rounded-full <%= swatches[i] %>" aria-hidden="true"></span>
+              <span class="text-muted-foreground"><%= series[:label] %></span>
+              <span class="font-semibold"><%= number_with_delimiter(series[:values].last) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
   <% end %>
-  <%= content_tag :div, class: UiHelper::CARD_CONTENT, data: { slot: "card-content", controller: "chart",
-        chart_tops_value: scales.map(&:last).to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
-        chart_series_value: growth.series.map { |s| s[:values] }.to_json } do %>
-    <ul class="flex flex-wrap gap-2" <% if toggles %>aria-label="Lines to show"<% end %>>
-      <% growth.series.each_with_index do |series, i| %>
-        <li>
-          <%= content_tag (toggles ? :button : :div),
-                class: "flex items-center gap-2.5 text-[13px] #{"cursor-pointer border border-border px-3 py-1.5 transition hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[pressed=false]:border-dashed aria-[pressed=false]:opacity-50 pointer-coarse:py-2.5" if toggles}",
-                **(toggles ? { type: "button", "aria-pressed": true, data: { chart_target: "toggle", action: "chart#toggle" } } : {}) do %>
-            <span class="size-2 rounded-full <%= swatches[i] %>" aria-hidden="true"></span>
-            <span class="text-muted-foreground"><%= series[:label] %></span>
-            <span class="font-semibold"><%= number_with_delimiter(series[:values].last) %></span>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-
-    <div class="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+  <%= ui_card_content do %>
+    <div class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
       <%# The widest label holds the column open; the labels themselves sit on their gridlines. %>
       <div class="relative text-right text-[11px] text-muted-foreground tabular-nums" aria-hidden="true">
         <span class="invisible"><%= number_with_delimiter(top) %></span>

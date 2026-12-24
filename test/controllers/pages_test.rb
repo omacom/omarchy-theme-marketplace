@@ -78,7 +78,6 @@ class PagesTest < ActionDispatch::IntegrationTest
       assert_select "path[data-line]", count: 1
       assert_select "button", count: 0
       assert_select "tbody tr:first-of-type td", text: "1,234"
-      assert_select "[data-slot=card-description]", /December 23, 2026/
     end
     assert_select "#top-themes-installs li:first-of-type a[href=?]", theme_path("nujabes")
   ensure

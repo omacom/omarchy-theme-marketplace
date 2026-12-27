@@ -59,8 +59,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Stats"
     assert_select "#catalog-growth path[data-line]", count: 2
-    assert_select "#catalog-growth button[aria-pressed=true]", count: 2
-    assert_select "#catalog-growth button:first-of-type span", text: ActiveSupport::NumberHelper.number_to_delimited(Catalog.new(Catalog.snapshot).size)
+    assert_select "#catalog-growth li button[aria-pressed=true]", count: 2
+    assert_select "#catalog-growth li button:first-of-type span", text: ActiveSupport::NumberHelper.number_to_delimited(Catalog.new(Catalog.snapshot).size)
     assert_select "#install-growth, #top-themes-installs", count: 0
     assert_select "#top-themes-stars li", count: Stats::TOP
   end
@@ -76,7 +76,9 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#install-growth" do
       assert_select "path[data-line]", count: 1
-      assert_select "button", count: 0
+      assert_select "li button", count: 0
+      assert_select "[aria-label=Timeframe] button", count: 6
+      assert_select "[aria-label=Timeframe] button[aria-pressed=true]", text: "ALL"
       assert_select "li span", text: "1,234"
     end
     assert_select "#top-themes-installs li:first-of-type a[href=?]", theme_path("nujabes")

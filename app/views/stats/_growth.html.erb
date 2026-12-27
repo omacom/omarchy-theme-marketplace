@@ -1,19 +1,20 @@
 <%# A line chart of running totals (Stats::Growth). It is complete without JavaScript;
     chart_controller.js adds the readout for the day under the pointer or picked with the arrow
-    keys, the change over a period dragged across (or picked with Shift and the arrow keys) and, with more than one line, lets the legend show and hide each.
-    Each line has its own scale, and the chart uses that of the tallest line showing: all the
-    scales are in the page and one is visible. The lines are drawn to the first one used. %>
+    keys, the change over a period dragged across (or picked with Shift and the arrow keys), the
+    timeframe buttons and, with more than one line, a legend that shows and hides each.
+    The lines are drawn once, for all time; the controller stretches them to the timeframe and
+    replaces the ticks and dates with those in `frames`. %>
 <% strokes = %w[text-primary text-chart-1]
    swatches = %w[bg-primary bg-chart-1]
    halos = %w[ring-primary/25 ring-chart-1/20]
    washes = [ 0.35, 0.14 ]
-   scales = growth.series.map { |s| chart_ticks(s[:values].max) }
-   scale = scales.each_index.max_by { |i| scales[i].last }
-   top = scales[scale].last
+   frames = chart_frames(growth)
+   ticks = frames.last[:scales].values.first
+   top = ticks.last
    toggles = growth.series.many?
    summary = growth.series.map { |s| "#{number_with_delimiter(s[:values].last)} #{s[:label].downcase}" }.to_sentence %>
 <%= ui_card id: id, class: "overflow-visible", data: { controller: "chart",
-      chart_tops_value: scales.map(&:last).to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
+      chart_frames_value: frames.to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
       chart_series_value: growth.series.map { |s| s[:values] }.to_json } do %>
   <%= ui_card_header do %>
     <%# The legend is in the top right corner, or under the title where they don't fit side by side. %>
@@ -39,27 +40,23 @@
       <%# The widest label holds the column open; the labels themselves sit on their gridlines. %>
       <div class="relative text-right text-[11px] text-muted-foreground tabular-nums" aria-hidden="true">
         <span class="invisible"><%= number_with_delimiter(top) %></span>
-        <% scales.each_with_index do |ticks, i| %>
-          <div class="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="axis" <%= "data-off" unless i == scale %>>
-            <% ticks.each do |tick| %>
-              <span class="absolute right-0 -translate-y-1/2 leading-none" style="top: <%= chart_y(tick, ticks.last) %>%"><%= number_with_delimiter(tick) %></span>
-            <% end %>
-          </div>
-        <% end %>
+        <div class="absolute inset-0" data-chart-target="axis">
+          <% ticks.each do |tick| %>
+            <span class="absolute right-0 -translate-y-1/2 leading-none" style="top: <%= chart_y(tick, top) %>%"><%= number_with_delimiter(tick) %></span>
+          <% end %>
+        </div>
       </div>
       <div class="relative h-60 cursor-crosshair touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-80" tabindex="0" role="img"
            aria-label="<%= title %>: <%= summary %> on <%= growth.dates.last.strftime("%B %-d, %Y") %>. Use the arrow keys to read other days, with Shift to measure the change between two."
            data-chart-target="plot"
            data-action="pointermove->chart#point pointerdown->chart#press pointerup->chart#release pointercancel->chart#release pointerleave->chart#leave focus->chart#focus blur->chart#hide keydown->chart#key">
-        <% scales.each_with_index do |ticks, i| %>
-          <div class="absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="grid" <%= "data-off" unless i == scale %>>
-            <% ticks.drop(1).each do |tick| %>
-              <span class="absolute inset-x-0 h-px bg-border/30" style="top: <%= chart_y(tick, ticks.last) %>%"></span>
-            <% end %>
-          </div>
-        <% end %>
+        <div class="absolute inset-0" data-chart-target="grid">
+          <% ticks.each do |tick| %>
+            <span class="absolute inset-x-0 h-px bg-border/30" style="top: <%= chart_y(tick, top) %>%"></span>
+          <% end %>
+        </div>
         <span class="absolute inset-x-0 top-full h-px bg-border"></span>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible [clip-path:inset(-8px_-8px_-1px_-1px)]" aria-hidden="true">
           <defs>
             <% growth.series.each_with_index do |series, i| %>
               <linearGradient id="<%= id %>-<%= series[:key] %>-wash" x1="0" y1="0" x2="0" y2="1" class="<%= strokes[i] %>">
@@ -71,8 +68,9 @@
           </defs>
           <% growth.series.each_with_index do |series, i| %>
             <% path = chart_path(series[:values], top) %>
-            <%# Stretched from the baseline by the controller when the scale changes. %>
-            <g class="<%= strokes[i] %> origin-bottom [transform-box:view-box] transition duration-300 ease-out motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="line">
+            <%# Moved and stretched by the controller when the timeframe or the scale changes; the svg
+                cuts off the days before the timeframe. %>
+            <g class="<%= strokes[i] %> origin-top-left [transform-box:view-box] transition duration-300 ease-out motion-reduce:transition-none data-[off]:opacity-0" data-chart-target="line">
               <%# The controller swaps the smooth wash for one that fades in square steps. %>
               <path d="<%= path %> V100 H0 Z" fill="url(#<%= id %>-<%= series[:key] %>-wash)" data-chart-target="wash" />
               <g clip-path="url(#<%= id %>-<%= series[:key] %>-area)" fill="currentColor" shape-rendering="crispEdges" data-opacity="<%= washes[i] %>" data-chart-target="blocks"></g>
@@ -101,11 +99,17 @@
           <% end %>
         </div>
       </div>
-      <div class="relative col-start-2 mt-2 h-4 text-[11px] text-muted-foreground" aria-hidden="true">
-        <% chart_dates(growth.dates).each do |date, left| %>
-          <span class="absolute whitespace-nowrap <%= left.zero? ? "" : (left == 100 ? "-translate-x-full" : "-translate-x-1/2") %>" style="left: <%= left %>%"><%= date.strftime("%b %-d") %></span>
+      <div class="relative col-start-2 mt-2 h-4 text-[11px] text-muted-foreground" aria-hidden="true" data-chart-target="days">
+        <% frames.last[:dates].each do |date, left| %>
+          <span class="absolute whitespace-nowrap" style="left: <%= left %>%; translate: <%= { 0 => 0, 100 => "-100%" }.fetch(left.to_i, "-50%") %>"><%= date %></span>
         <% end %>
       </div>
+    </div>
+    <div class="mt-5 flex flex-wrap justify-center gap-1 font-mono text-xs" role="group" aria-label="Timeframe">
+      <% ChartHelper::TIMEFRAMES.each do |label, (name, _)| %>
+        <button type="button" class="cursor-pointer border border-transparent px-2.5 py-1 text-muted-foreground transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-border aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:py-2.5"
+                aria-pressed="<%= label == "ALL" %>" aria-label="<%= label %>, <%= name.downcase %>" data-chart-target="timeframe" data-action="chart#timeframe"><%= label %></button>
+      <% end %>
     </div>
   <% end %>
 <% end %>

@@ -5,18 +5,21 @@ const BLOCK = 12 // px, the squares the areas fade in
 // The readout of a line chart (stats/_growth): a crosshair on the day nearest the pointer, or
 // picked with the arrow keys, with every series' value that day and what it gained. Dragging
 // across the plot, or Shift with the arrow keys, measures the change between two days. At rest the
-// dots mark the last day, as rendered. With several lines the legend's buttons show and hide each,
-// and the chart moves to the scale of the tallest one showing.
+// dots mark the last day, as rendered. The timeframe buttons zoom in on the days up to the last one,
+// and with several lines the legend's buttons show and hide each. Either way the chart moves to the
+// scale of what is showing, worked out by ChartHelper#chart_frames.
 export default class extends Controller {
-  static targets = ["plot", "toggle", "axis", "grid", "line", "wash", "blocks", "row", "range", "crosshair", "startDot", "dot", "tooltip", "date", "value", "change"]
-  static values = { dates: Array, series: Array, tops: Array }
+  static targets = ["plot", "timeframe", "toggle", "axis", "grid", "days", "line", "wash", "blocks", "row", "range", "crosshair", "startDot", "dot", "tooltip", "date", "value", "change"]
+  static values = { dates: Array, series: Array, frames: Array }
 
   connect() {
+    this.last = this.datesValue.length - 1
     this.index = this.last
     this.start = null
     this.dragging = false
     this.shown = this.seriesValue.map(() => true)
-    this.drawnTop = Math.max(...this.topsValue)
+    this.zoom(this.framesValue.length - 1)
+    this.drawnTop = this.scale.at(-1)
     this.apply()
     this.resizes = new ResizeObserver(() => this.drawBlocks())
     this.resizes.observe(this.plotTarget)
@@ -24,6 +27,17 @@ export default class extends Controller {
 
   disconnect() {
     this.resizes.disconnect()
+  }
+
+  timeframe(event) {
+    this.zoom(this.timeframeTargets.indexOf(event.currentTarget))
+    this.hide()
+    this.apply(true)
+  }
+
+  zoom(i) {
+    this.frame = this.framesValue[i]
+    this.timeframeTargets.forEach((button, j) => button.setAttribute("aria-pressed", i === j))
   }
 
   // Hiding the only line left would empty the chart; that brings them all back instead.
@@ -35,17 +49,29 @@ export default class extends Controller {
   }
 
   apply(animate = false) {
-    const tops = this.topsValue.map((top, i) => (this.shown[i] ? top : 0))
-    this.top = Math.max(...tops)
-    const scale = tops.indexOf(this.top)
-    for (const target of [...this.axisTargets, ...this.gridTargets]) target.toggleAttribute("data-off", true)
-    this.axisTargets[scale].removeAttribute("data-off")
-    this.gridTargets[scale].removeAttribute("data-off")
+    const scale = this.scale
+    this.bottom = scale[0]
+    this.top = scale.at(-1)
+    this.place(this.axisTarget, scale, (label, tick) => {
+      label.textContent = tick.toLocaleString("en-US")
+      label.style.top = `${this.y(tick)}%`
+    })
+    this.place(this.gridTarget, scale, (line, tick) => (line.style.top = `${this.y(tick)}%`))
+    this.place(this.daysTarget, this.frame.dates, (label, [date, left]) => {
+      label.textContent = date
+      label.style.left = `${left}%`
+      label.style.translate = left === 0 ? "0" : left === 100 ? "-100%" : "-50%"
+    })
+
+    // The lines are drawn for every day, from zero to drawnTop.
+    const across = this.last / (this.last - this.frame.from)
+    const up = this.drawnTop / (this.top - this.bottom)
+    const transform = `translate(${this.x(0)}px, ${this.y(0) - 100 * up}px) scale(${across}, ${up})`
 
     this.shown.forEach((on, i) => {
       this.toggleTargets[i]?.setAttribute("aria-pressed", on)
       this.lineTargets[i].toggleAttribute("data-off", !on)
-      this.lineTargets[i].style.transform = `scaleY(${this.drawnTop / this.top})`
+      this.lineTargets[i].style.transform = transform
       this.dotTargets[i].hidden = this.rowTargets[i].hidden = !on
     })
 
@@ -54,35 +80,49 @@ export default class extends Controller {
     const from = this.dotTargets.map((dot) => dot.style.top)
     this.placeDots(this.index)
     if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    for (const target of [this.axisTarget, this.gridTarget, this.daysTarget]) target.animate({ opacity: [0, 1] }, 300)
     // With the lines' own transition.
     this.dotTargets.forEach((dot, i) => {
       dot.animate([{ top: from[i] }, { top: dot.style.top }], { duration: 300, easing: "cubic-bezier(0, 0, 0.2, 1)" })
     })
   }
 
+  // One copy of the container's first child per item, each set up by `fill`.
+  place(container, items, fill) {
+    const model = container.firstElementChild
+    container.replaceChildren(...items.map((item) => {
+      const element = model.cloneNode()
+      fill(element, item)
+      return element
+    }))
+  }
+
   // Fills the area under each line with squares that get fainter downwards, each a little off its
-  // neighbors so they read as squares rather than bands. They are drawn
-  // in the lines' own stretched units, so they are square once the lines settle on their scale;
-  // the area's outline cuts off the top ones.
+  // neighbors so they read as squares rather than bands. They are drawn in the lines' own stretched
+  // units, so they are square once the lines settle on their scale; the area's outline cuts off the
+  // top ones.
   drawBlocks() {
     const { clientWidth: width, clientHeight: height } = this.plotTarget
     if (!width || !height) return
-    const w = (BLOCK / width) * 100
-    const h = ((BLOCK / height) * 100 * this.top) / this.drawnTop
+    const { from } = this.frame
+    const days = ((this.last - from) * BLOCK) / width // per column
+    const amount = ((this.top - this.bottom) * BLOCK) / height // per row
+    const x = (day) => ((day / this.last) * 100).toFixed(5)
+    const y = (value) => (100 - (value / this.drawnTop) * 100).toFixed(5)
 
     this.seriesValue.forEach((values, i) => {
       const squares = {} // path data by opacity
-      for (let column = 0; column * w < 100; column++) {
-        const x = column * w
-        const highest = Math.max(this.valueAt(values, x), this.valueAt(values, Math.min(x + w, 100)))
-        const rows = Math.ceil(((highest / this.top) * height) / BLOCK)
+      for (let column = 0; from + column * days < this.last; column++) {
+        const left = from + column * days
+        const right = Math.min(left + days, this.last)
+        const highest = Math.max(this.valueAt(values, left), this.valueAt(values, right))
+        // A hidden line can be far above the scale.
+        const rows = Math.ceil((Math.min(highest, this.top) - this.bottom) / amount)
         for (let row = 0; row < rows; row++) {
           const fade = ((row + 1) / rows) * (0.82 + 0.36 * this.scatter(column, row))
           const opacity = (this.blocksTargets[i].dataset.opacity * fade).toFixed(2)
-          // The top one is double height, for where the curve bulges over the straight line between days.
-          const above = row === rows - 1 ? row + 2 : row + 1
-          const [left, right, bottom, top] = [x, x + w, 100 - row * h, 100 - above * h].map((n) => n.toFixed(3))
-          squares[opacity] = `${squares[opacity] ?? ""}M${left},${bottom}H${right}V${top}H${left}z`
+          const low = this.bottom + row * amount
+          squares[opacity] = `${squares[opacity] ?? ""}M${x(left)},${y(low)}H${x(right)}V${y(low + amount)}H${x(left)}z`
         }
       }
       this.blocksTargets[i].innerHTML = Object.entries(squares).map(([opacity, d]) => `<path d="${d}" fill-opacity="${opacity}"/>`).join("")
@@ -96,25 +136,43 @@ export default class extends Controller {
     return n - Math.floor(n)
   }
 
-  // A series' value `x` percent of the way across, between days too.
-  valueAt(values, x) {
-    const day = (x / 100) * this.last
-    const before = Math.floor(day)
-    return values[before] + ((values[before + 1] ?? values[before]) - values[before]) * (day - before)
+  // A series' value on a day, between days too, along the curve ChartHelper#chart_path draws.
+  valueAt(values, day) {
+    const i = Math.min(Math.floor(day), this.last - 1)
+    const t = day - i
+    const rise = (n) => values[n + 1] - values[n]
+    const slope = (n) => {
+      if (n === 0) return rise(0)
+      if (n === this.last) return rise(n - 1)
+      const [a, b] = [rise(n - 1), rise(n)]
+      return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+    }
+    const eased = t * t * (3 - 2 * t)
+    return values[i] + rise(i) * eased + slope(i) * t * (1 - t) ** 2 - slope(i + 1) * t * t * (1 - t)
   }
 
-  get last() {
-    return this.datesValue.length - 1
+  // Percent from the left of the plot for a day, and from its top for a value.
+  x(day) {
+    return ((day - this.frame.from) / (this.last - this.frame.from)) * 100
+  }
+
+  y(value) {
+    return 100 - ((value - this.bottom) / (this.top - this.bottom)) * 100
+  }
+
+  // The ticks for the timeframe and the lines showing.
+  get scale() {
+    return this.frame.scales[this.shown.map(Number).join("")]
   }
 
   // The day nearest the pointer.
   at(event) {
     const box = this.plotTarget.getBoundingClientRect()
-    return this.clamp(Math.round(((event.clientX - box.left) / box.width) * this.last))
+    return this.clamp(this.frame.from + Math.round(((event.clientX - box.left) / box.width) * (this.last - this.frame.from)))
   }
 
   clamp(index) {
-    return Math.min(Math.max(index, 0), this.last)
+    return Math.min(Math.max(index, this.frame.from), this.last)
   }
 
   // A measured period stays up, whatever the pointer does, until the next press, Escape or blur.
@@ -153,7 +211,7 @@ export default class extends Controller {
     const index = {
       ArrowLeft: this.index - 1,
       ArrowRight: this.index + 1,
-      Home: 0,
+      Home: this.frame.from,
       End: this.last,
     }[event.key]
     if (event.key === "Escape") return this.hide()
@@ -179,8 +237,8 @@ export default class extends Controller {
       this.changeTargets[i].textContent = measuring ? (percent && gained ? `+${percent}%` : "") : gained ? signed : ""
     })
 
-    const left = (from / this.last) * 100
-    const right = (to / this.last) * 100
+    const left = this.x(from)
+    const right = this.x(to)
     this.rangeTarget.style.left = `${left}%`
     this.rangeTarget.style.width = `${right - left}%`
     this.crosshairTarget.style.left = `${right}%`
@@ -226,7 +284,7 @@ export default class extends Controller {
   }
 
   placeDot(dot, i, index) {
-    dot.style.left = `${(index / this.last) * 100}%`
-    dot.style.top = `${100 - (this.seriesValue[i][index] / this.top) * 100}%`
+    dot.style.left = `${this.x(index)}%`
+    dot.style.top = `${this.y(this.seriesValue[i][index])}%`
   }
 }

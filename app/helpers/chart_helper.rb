@@ -13,13 +13,40 @@ module ChartHelper
   # last day's label on a phone.
   MIN_LABEL_GAP = 22
 
-  # Round numbers from 0 up to at least `max`.
-  def chart_ticks(max)
-    max = [ max, 1 ].max
-    magnitude = 10**Math.log10(max).floor
+  # The timeframe buttons, by how far back from the last day each one goes.
+  TIMEFRAMES = {
+    "1D" => [ "Last day", { days: 1 } ], "1W" => [ "Last week", { weeks: 1 } ],
+    "1M" => [ "Last month", { months: 1 } ], "3M" => [ "Last 3 months", { months: 3 } ],
+    "6M" => [ "Last 6 months", { months: 6 } ], "ALL" => [ "All time", nil ]
+  }
+
+  # Round numbers from at most `min` up to at least `max`.
+  def chart_ticks(max, min = 0)
+    min, max = min - 1, max + 1 if min == max && min.positive?
+    span = [ max - min, 1 ].max
+    magnitude = 10**Math.log10(span).floor
     step = [ 0.2, 0.25, 0.5, 1, 2 ].map { |m| m * magnitude }
-      .find { |s| s >= 1 && s == s.to_i && max.fdiv(s).ceil <= MAX_TICKS } || magnitude
-    (0..(max / step.to_f).ceil).map { |i| (i * step).to_i }
+      .find { |s| s >= 1 && s == s.to_i && span.fdiv(s).ceil <= MAX_TICKS }&.to_i || magnitude
+    low = min / step
+    high = [ max.fdiv(step).ceil, low + 1 ].max
+    (low..high).map { |i| i * step }
+  end
+
+  # What the chart shows for each timeframe: { from:, dates:, scales: }, the index of its first day,
+  # its date labels, and its ticks for every combination of lines showing ("10" is only the first
+  # of two). All time is measured from zero; a shorter timeframe from just under its lowest value,
+  # or its line would be flat. One that goes back further than the data shows all of it.
+  def chart_frames(growth)
+    dates = growth.dates
+    TIMEFRAMES.values.map do |_, back|
+      from = back ? (dates.last.advance(back.transform_values(&:-@)) - dates.first).to_i.clamp(0, dates.size - 2) : 0
+      shown = [ true, false ].repeated_permutation(growth.series.size).select(&:any?)
+      scales = shown.to_h do |on|
+        values = growth.series.zip(on).filter_map { |series, visible| series[:values][from..] if visible }.flatten
+        [ on.map { |visible| visible ? 1 : 0 }.join, chart_ticks(values.max, from.zero? ? 0 : values.min) ]
+      end
+      { from:, scales:, dates: chart_dates(dates[from..]).map { |date, left| [ date.strftime("%b %-d"), left ] } }
+    end
   end
 
   def chart_x(index, count) = (index * 100.0 / [ count - 1, 1 ].max).round(3)

@@ -6,27 +6,36 @@
 <% catalog_growth = @stats.catalog_growth
    install_growth = @stats.install_growth
    themes_boards = @stats.top_themes %>
-<section class="border-b border-border">
+<section class="border-b border-border" data-controller="share">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-    <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Stats</h1>
-    <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">The marketplace in numbers.</p>
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Stats</h1>
+        <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">The marketplace in numbers.</p>
+      </div>
+      <%= ui_button variant: :outline, "aria-haspopup": "dialog",
+            data: { action: "share#open", share_title_param: "Stats",
+                    share_images_param: StatsImage.series(@stats).map { |name| share_image(@stats, name) }.to_json } do %>
+        <%= icon :share %>Share
+      <% end %>
+    </div>
 
     <div class="mt-8"><%= render "shared/stat_tiles", stats: @stats.tiles %></div>
 
     <div class="mt-4 flex flex-col gap-4">
       <% if catalog_growth.drawable? %>
-        <%= render "stats/growth", id: "catalog-growth", growth: catalog_growth, title: "Themes and artists" %>
+        <%= render "stats/growth", id: "catalog-growth", growth: catalog_growth, title: "Themes and artists", stats: @stats %>
       <% end %>
       <% if install_growth.drawable? %>
-        <%= render "stats/growth", id: "install-growth", growth: install_growth, title: "Installs" %>
+        <%= render "stats/growth", id: "install-growth", growth: install_growth, title: "Installs", stats: @stats %>
       <% end %>
     </div>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
-      <%= render "stats/bars", title: "Themes by color",
+      <%= render "stats/bars", title: "Themes by color", action: share_button(@stats, "colors"),
             rows: @stats.hues.map { |h| h.merge(href: root_path(hue: h[:key], anchor: "themes"), color: ThemeQuery::HUE_SWATCHES[h[:key]]) } %>
       <% if (tags = @stats.tags).any? %>
-        <%= render "stats/bars", title: "Popular tags", rows: tags, fade: true %>
+        <%= render "stats/bars", title: "Popular tags", action: share_button(@stats, "tags"), rows: tags, fade: true %>
       <% end %>
     </div>
 
@@ -35,6 +44,7 @@
         <%= ui_card id: "top-themes-#{board[:key]}" do %>
           <%= ui_card_header do %>
             <%= content_tag :h2, board[:label], class: ChartHelper::LIST_TITLE, data: { slot: "card-title" } %>
+            <div data-slot="card-action" class="col-start-2 row-start-1 -mr-1.5"><%= share_button(@stats, "themes-#{board[:key]}") %></div>
           <% end %>
           <%= ui_card_content do %>
             <ol class="flex flex-col divide-y divide-border">
@@ -59,7 +69,8 @@
     </div>
 
     <% if (top_artists = @stats.top_artists).any? %>
-      <div class="mt-4"><%= render "shared/top_artists", top_artists: top_artists %></div>
+      <div class="mt-4"><%= render "shared/top_artists", top_artists: top_artists, share: @stats %></div>
     <% end %>
   </div>
+  <%= render "stats/share_dialog" %>
 </section>

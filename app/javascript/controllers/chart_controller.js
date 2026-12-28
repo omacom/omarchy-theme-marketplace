@@ -9,7 +9,7 @@ const BLOCK = 12 // px, the squares the areas fade in
 // and with several lines the legend's buttons show and hide each. Either way the chart moves to the
 // scale of what is showing, worked out by ChartHelper#chart_frames.
 export default class extends Controller {
-  static targets = ["plot", "timeframe", "toggle", "axis", "grid", "days", "line", "wash", "blocks", "row", "range", "crosshair", "startDot", "dot", "tooltip", "date", "value", "change"]
+  static targets = ["plot", "timeframe", "toggle", "axis", "grid", "days", "line", "wash", "blocks", "row", "range", "crosshair", "startDot", "dot", "tooltip", "date", "value", "change", "share"]
   static values = { dates: Array, series: Array, frames: Array }
 
   connect() {
@@ -76,6 +76,7 @@ export default class extends Controller {
     })
 
     this.drawBlocks()
+    this.updateShare()
 
     const from = this.dotTargets.map((dot) => dot.style.top)
     this.placeDots(this.index)
@@ -85,6 +86,17 @@ export default class extends Controller {
     this.dotTargets.forEach((dot, i) => {
       dot.animate([{ top: from[i] }, { top: dot.style.top }], { duration: 300, easing: "cubic-bezier(0, 0, 0.2, 1)" })
     })
+  }
+
+  // Points the share button at a picture of the chart as it stands (OgImagesController#stats).
+  updateShare() {
+    if (!this.hasShareTarget) return
+    const [image] = JSON.parse(this.shareTarget.dataset.shareImagesParam)
+    const url = new URL(image.url, location.href)
+    const timeframe = this.timeframeTargets.find((button) => button.getAttribute("aria-pressed") === "true").textContent
+    url.searchParams.set("timeframe", timeframe)
+    url.searchParams.set("lines", this.shown.map(Number).join(""))
+    this.shareTarget.dataset.shareImagesParam = JSON.stringify([{ ...image, url: url.pathname + url.search }])
   }
 
   // One copy of the container's first child per item, each set up by `fill`.

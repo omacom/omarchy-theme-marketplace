@@ -1,11 +1,12 @@
 <%# Ranked or ordered counts as horizontal bars: rows of
     { label:, count:, href: (optional), color: (optional, else the accent) }. With `fade: true` the
-    shorter a bar is, the fainter. %>
+    shorter a bar is, the fainter. `action` is a button for the top right corner. %>
 <% fade = local_assigns[:fade]
    max = rows.map { |r| r[:count] }.max %>
 <%= ui_card do %>
   <%= ui_card_header do %>
     <%= content_tag :h2, title, class: ChartHelper::CHART_TITLE, data: { slot: "card-title" } %>
+    <div data-slot="card-action" class="col-start-2 row-start-1 -mr-1.5"><%= action %></div>
   <% end %>
   <%= ui_card_content do %>
     <ul class="flex flex-col gap-1">

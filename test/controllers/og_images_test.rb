@@ -37,6 +37,33 @@ class OgImagesTest < ActionDispatch::IntegrationTest
     assert_select "meta[property='og:image'][content*='/collections/featured/og.jpg?v=']"
   end
 
+  test "every picture /stats offers is a 1600x900 PNG" do
+    get stats_path
+    assert_response :success
+    images = css_select("[data-share-images-param]").flat_map { |button| JSON.parse(button["data-share-images-param"]) }
+    assert_equal StatsImage::SERIES_SIZE, JSON.parse(css_select("[data-share-title-param=Stats]").first["data-share-images-param"]).size
+
+    images.uniq.each do |image|
+      get image["url"]
+      assert_response :success, image["name"]
+      assert_equal "image/png", response.media_type
+      assert_match "public", response.headers["Cache-Control"]
+      assert_equal [ 1600, 900 ], Vips::Image.new_from_buffer(response.body, "").then { [ it.width, it.height ] }
+    end
+  end
+
+  test "a chart's picture follows its timeframe and lines, and ignores values it doesn't know" do
+    etag = ->(**params) { get(stats_image_path("catalog-growth", **params)) && response.headers["ETag"] }
+    all = etag.()
+
+    assert_equal 4, [ all, etag.(timeframe: "1W"), etag.(lines: "10"), etag.(timeframe: "1W", lines: "10") ].uniq.size
+    assert_equal all, etag.(timeframe: "2Y", lines: "00")
+    get stats_image_path("no-such-chart")
+    assert_response :not_found
+    get stats_image_path("install-growth") # no install counts in the tests
+    assert_response :not_found
+  end
+
   test "crawlers that aren't modern browsers still get the card" do
     get theme_og_image_path("nujabes"), headers: { "User-Agent" => "facebookexternalhit/1.1" }
 

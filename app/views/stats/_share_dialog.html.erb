@@ -1,0 +1,28 @@
+<%# The share dialog on /stats, filled in by share_controller.js for the button that opened it. %>
+<dialog class="m-auto max-h-[92dvh] w-[min(56rem,calc(100vw-2rem))] border border-border bg-popover p-0 text-popover-foreground backdrop:bg-black/70"
+        aria-labelledby="share-title" data-share-target="dialog" data-action="click->share#dismiss close->share#clear">
+  <div class="flex flex-col gap-4 p-4 sm:p-5">
+    <div class="flex items-center justify-between gap-4">
+      <h2 id="share-title" class="<%= ChartHelper::CHART_TITLE %>">Share <span class="text-muted-foreground" data-share-target="title"></span></h2>
+      <%= ui_button icon(:close), variant: :ghost, size: :icon_sm, "aria-label": "Close", data: { action: "share#close" } %>
+    </div>
+    <ul class="grid grid-cols-1 gap-4 data-[many]:sm:grid-cols-2" data-share-target="list"></ul>
+  </div>
+  <template data-share-target="item">
+    <li class="flex flex-col gap-2">
+      <div class="aspect-video border border-border bg-muted data-[loading]:animate-pulse" data-loading>
+        <img class="size-full" width="1600" height="900" alt="" hidden>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="truncate text-muted-foreground"></span>
+        <div class="flex shrink-0 gap-2">
+          <%= ui_button variant: :outline, size: :sm, disabled: true, data: { action: "share#copy" } do %>
+            <%= icon :copy %><span aria-live="polite">Copy</span>
+          <% end %>
+          <%# A link without an address until the picture is there. %>
+          <a class="<%= button_class(variant: :outline, size: :sm, class: "not-[[href]]:pointer-events-none not-[[href]]:opacity-50") %>"><%= icon :download %>Download</a>
+        </div>
+      </div>
+    </li>
+  </template>
+</dialog>

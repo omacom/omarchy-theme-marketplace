@@ -37,7 +37,7 @@ class OgImage
   # The site's own dark theme (neutral-950/100/400 and the dark --primary), for artist cards.
   SITE_COLORS = { background: "#0a0a0a", foreground: "#f5f5f5", muted: "#a3a3a3", accent: "#9fc65c" }.freeze
 
-  FONTS = %w[JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf].map { |f| Rails.root.join("vendor/fonts", f).to_s }.freeze
+  FONTS = %w[JetBrainsMono-Regular.ttf JetBrainsMono-Bold.ttf Geist-SemiBold.ttf].map { |f| Rails.root.join("vendor/fonts", f).to_s }.freeze
   CJK = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\u3000-\u303f\u30fb\u30fc\uff00-\uffef]+/
   FETCH_TIMEOUT = 4
   MAX_BYTES = 8.megabytes
@@ -92,8 +92,10 @@ class OgImage
 
   # libvips is loaded with the first card rather than at boot: Puma's cluster mode forks its workers
   # from a booted app, and libvips does not survive fork() once its threads have started. Pango finds
-  # the fonts once their files are registered; vips keeps them for the life of the process.
+  # the fonts once their files are registered; vips keeps them for the life of the process. Only its
+  # fontconfig backend reads them, which is not the default on macOS.
   def self.load_fonts
+    ENV["PANGOCAIRO_BACKEND"] ||= "fontconfig"
     require "vips"
     @fonts_loaded ||= FONTS.each { |path| Vips::Image.text(".", fontfile: path) } && true
   end

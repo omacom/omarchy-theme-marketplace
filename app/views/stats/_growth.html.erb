@@ -17,10 +17,11 @@
       chart_frames_value: frames.to_json, chart_dates_value: growth.dates.map { |d| d.strftime("%b %-d, %Y") }.to_json,
       chart_series_value: growth.series.map { |s| s[:values] }.to_json } do %>
   <%= ui_card_header do %>
-    <%# The legend is in the top right corner, or under the title where they don't fit side by side. %>
-    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <%# The legend and the share button are in the top right corner; on phones, where they don't fit
+        beside the title, a legend of buttons goes under it. %>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-3">
       <%= content_tag :h2, title, class: ChartHelper::CHART_TITLE, data: { slot: "card-title" } %>
-      <ul class="flex flex-wrap gap-2" <% if toggles %>aria-label="Lines to show"<% end %>>
+      <ul class="ml-auto flex flex-wrap gap-2 <%= "max-sm:order-last max-sm:ml-0 max-sm:w-full" if toggles %>" <% if toggles %>aria-label="Lines to show"<% end %>>
         <% growth.series.each_with_index do |series, i| %>
           <li>
             <%= content_tag (toggles ? :button : :div),
@@ -33,6 +34,7 @@
           </li>
         <% end %>
       </ul>
+      <%= share_button(stats, id, class: "-mr-1.5 #{"max-sm:ml-auto" if toggles}", chart_target: "share") %>
     </div>
   <% end %>
   <%= ui_card_content do %>

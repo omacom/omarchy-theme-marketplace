@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // Keeps all panels in the markup (non-active ones hidden) so switching is instant
 // and updates the "All artists" link to match the active tab's sort.
 export default class extends Controller {
-  static targets = ["tab", "panel", "more"]
+  static targets = ["tab", "panel", "more", "extra"]
 
   connect() {
     const selected = this.tabTargets.findIndex((tab) => tab.getAttribute("aria-selected") === "true")
@@ -37,5 +37,7 @@ export default class extends Controller {
     this.panelTargets.forEach((panel, i) => {
       panel.hidden = i !== index
     })
+    // One button per tab, only the active one's showing.
+    this.extraTargets.forEach((extra, i) => (extra.hidden = i !== index))
   }
 }

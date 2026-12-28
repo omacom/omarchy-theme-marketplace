@@ -1,10 +1,13 @@
-<%# The Top artists leaderboard, one tab per board (Stats#top_artists). %>
+<%# The Top artists leaderboard, one tab per board (Stats#top_artists). `share`, the Stats, adds a
+    share button for the board showing; the page then needs stats/_share_dialog. %>
+<% share = local_assigns[:share] %>
 <div data-controller="tabs">
   <%= ui_card do %>
     <%= ui_card_header class: "items-center" do %>
-      <div class="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2">
+      <%# With the share button there is no room for the tabs beside the buttons on a phone: a row of their own. %>
+      <div class="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2 <%= "max-sm:contents" if share %>">
         <%= content_tag :div, "Top artists", class: ChartHelper::LIST_TITLE, data: { slot: "card-title" } %>
-        <div role="tablist" aria-label="Rank top artists by" class="flex items-baseline gap-4">
+        <div role="tablist" aria-label="Rank top artists by" class="flex items-baseline gap-4 <%= "max-sm:col-span-2 max-sm:row-start-2" if share %>">
           <% top_artists.each_with_index do |board, i| %>
             <button type="button" role="tab" id="top-artists-<%= board[:key] %>-tab"
                     aria-controls="top-artists-<%= board[:key] %>-panel" aria-selected="<%= i.zero? %>" tabindex="<%= i.zero? ? 0 : -1 %>"
@@ -16,8 +19,13 @@
           <% end %>
         </div>
       </div>
-      <div data-slot="card-action" class="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
+      <div data-slot="card-action" class="col-start-2 <%= share ? "sm:row-span-2" : "row-span-2" %> row-start-1 flex items-center gap-2 self-start justify-self-end">
         <%= ui_button "All artists", href: artists_path, variant: :outline, size: :sm, data: { tabs_target: "more" } %>
+        <% if share %>
+          <% top_artists.each_with_index do |board, i| %>
+            <%= share_button(share, "artists-#{board[:key]}", class: "-mr-1.5 [&[hidden]]:hidden", hidden: i.positive?, tabs_target: "extra") %>
+          <% end %>
+        <% end %>
       </div>
     <% end %>
     <%= ui_card_content do %>

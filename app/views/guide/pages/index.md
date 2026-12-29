@@ -57,7 +57,7 @@ Link people from your repository to your theme's page with either of these. The 
 
 ## What gets checked
 
-**Blocks a listing** — repository missing, private, or over 400 MB; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
+**Blocks a listing** — repository missing, private, or over 1 GB with its git history; theme files over 400 MB in total; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
 
 **Shown as notes, never blocks** — files Omarchy drops on install; `mode` missing or declared inconsistently; wallpapers oversized, in other subfolders, or with unusual filenames; an intro or loop with no still of the same name; a preview that isn't 16:9, or until January 8, 2027 on a theme already listed, one that is just a wallpaper; no README, LICENSE, or `omarchy-theme` GitHub topic; scripts or binaries in the repository.
 

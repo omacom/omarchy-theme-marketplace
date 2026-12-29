@@ -5,7 +5,9 @@ class HomeController < ApplicationController
     response.headers["Vary"] = "Turbo-Frame, X-Gallery-Append"
     frame = request.headers["Turbo-Frame"]
     append = request.headers["X-Gallery-Append"]
-    return unless set_public_cache(extra_etag: [ Date.current, @query.sort, metrics.generated_at, frame, append, request.query_string ])
+    # Only the full page has the curators' strip, whose themes change order.
+    turn = Collection.shuffle_turn unless frame || append
+    return unless set_public_cache(extra_etag: [ Date.current, turn, @query.sort, metrics.generated_at, frame, append, request.query_string ])
 
     # "Load more" (gallery_controller.js) asks for just the next page's cards and the new footer.
     if append.present?

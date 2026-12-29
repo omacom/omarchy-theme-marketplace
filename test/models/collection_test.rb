@@ -15,6 +15,20 @@ class CollectionTest < ActiveSupport::TestCase
     assert_equal "Winter collection", @winter.title
   end
 
+  test "shuffles the same way for everyone until the next turn" do
+    slugs = Catalog.new(Catalog.snapshot).themes.first(7).map(&:slug)
+    seven = Catalog.new(Catalog.snapshot.merge("collections" => [ WINTER.merge("themes" => slugs) ])).find_collection("winter")
+    start = Time.utc(2026, 12, 19, 12)
+    order = ->(time) { seven.shuffled(time).map(&:slug) }
+
+    assert_equal order.(start), order.(start + Collection::SHUFFLE_EVERY - 1)
+    orders = 20.times.map { |n| order.(start + n * Collection::SHUFFLE_EVERY) }
+    assert_operator orders.uniq.size, :>, 10
+    assert_operator orders.map(&:first).uniq.size, :>, 3
+    orders.each { |o| assert_equal slugs.sort, o.sort }
+    assert_equal slugs, seven.themes.map(&:slug)
+  end
+
   test "a collection with no listed theme is left out" do
     assert_equal %w[featured winter spring], @catalog.collections.map(&:slug)
     assert_nil @catalog.find_collection("empty")

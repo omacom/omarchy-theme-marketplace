@@ -9,7 +9,7 @@
     <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Hand-picked by the curators.</p>
     <% if @collections.any? %>
       <%# One collection per row. The whole row is the link (the title's link is stretched over
-          it): words on the left from lg, and beside them a strip of its first themes' previews,
+          it): words on the left from lg, and beside them a strip of a few of its themes' previews,
           each cropped to a tall slice. Below lg the strip sits on top. %>
       <div class="mt-8 flex flex-col gap-5">
         <% @collections.each do |collection| %>
@@ -27,7 +27,7 @@
               </p>
             </div>
             <%# As many slices as it has themes, up to four (three below sm). %>
-            <% slices = collection.themes.first(4)
+            <% slices = collection.shuffled.first(4)
                columns = { 1 => "grid-cols-1", 2 => "grid-cols-2", 3 => "grid-cols-3", 4 => "grid-cols-3 sm:grid-cols-4" }[slices.size] %>
             <div class="order-first grid aspect-[5/2] <%= columns %> gap-px overflow-hidden bg-border lg:order-none lg:aspect-auto lg:border-l lg:border-border">
               <% slices.each_with_index do |theme, n| %>

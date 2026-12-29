@@ -223,6 +223,27 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Featured"
   end
 
+  test "pages showing a collection change with its order, and are unchanged until then" do
+    with_collections do
+      start = Time.utc(2026, 12, 19, 12)
+      [ root_path, collections_path, collection_path("winter") ].each do |path|
+        travel_to start
+        get path
+        etag = response.headers["ETag"]
+        travel_to start + Collection::SHUFFLE_EVERY - 1.second
+        get path, headers: { "If-None-Match" => etag }
+        assert_response :not_modified, path
+        travel_to start + Collection::SHUFFLE_EVERY
+        get path, headers: { "If-None-Match" => etag }
+        assert_response :success, path
+      end
+
+      get collection_path("winter")
+      shown = css_select("[data-slot=card] a[href^='/themes/']").map { |a| a["href"].delete_prefix("/themes/") }.uniq
+      assert_equal Catalog.current.find_collection("winter").shuffled.map(&:slug), shown
+    end
+  end
+
   test "home answers turbo frame requests with the frame and fresh filter chips" do
     get root_path(mode: "dark"), headers: { "Turbo-Frame" => "gallery" }
     assert_response :success

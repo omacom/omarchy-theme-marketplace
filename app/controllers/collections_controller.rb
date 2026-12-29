@@ -3,13 +3,13 @@
 # season keeps working.
 class CollectionsController < ApplicationController
   def index
-    return unless set_public_cache(extra_etag: [ "collections", Date.current ])
+    return unless set_public_cache(extra_etag: [ "collections", Date.current, Collection.shuffle_turn ])
 
     @collections = catalog.collections
   end
 
   def show
     @collection = catalog.find_collection(params[:slug]) || raise(NotFound, "No collection #{params[:slug].inspect}")
-    set_public_cache(extra_etag: [ "collection", Date.current, @collection.slug, metrics.generated_at ])
+    set_public_cache(extra_etag: [ "collection", Date.current, Collection.shuffle_turn, @collection.slug, metrics.generated_at ])
   end
 end

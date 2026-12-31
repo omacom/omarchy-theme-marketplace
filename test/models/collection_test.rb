@@ -15,6 +15,12 @@ class CollectionTest < ActiveSupport::TestCase
     assert_equal "Winter collection", @winter.title
   end
 
+  test "names its curator when the catalog does" do
+    assert_nil @winter.curator
+    catalog = Catalog.new(Catalog.snapshot.merge("collections" => [ WINTER.merge("curator" => "OldJobobo") ]))
+    assert_equal "OldJobobo", catalog.find_collection("winter").curator
+  end
+
   test "shuffles the same way for everyone until the next turn" do
     slugs = Catalog.new(Catalog.snapshot).themes.first(7).map(&:slug)
     seven = Catalog.new(Catalog.snapshot.merge("collections" => [ WINTER.merge("themes" => slugs) ])).find_collection("winter")

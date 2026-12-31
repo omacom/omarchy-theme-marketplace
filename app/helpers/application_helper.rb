@@ -28,6 +28,15 @@ module ApplicationHelper
     "[![Listed on #{SITE_NAME}](#{root_url}#{file})](#{theme_url(theme)})"
   end
 
+  # A collection's curator, linked to their artist page, or to GitHub when they have no themes here.
+  def curator_link(login, **options)
+    if catalog.by_artist(login).any?
+      link_to login, artist_path(login), **options
+    else
+      link_to login, "https://github.com/#{login}", target: "_blank", rel: "noopener", **options
+    end
+  end
+
   # "218 themes", or "12 themes for “neon”" while searching: shown in the gallery's filter bar
   # and announced to screen readers after each change.
   def gallery_summary(query)

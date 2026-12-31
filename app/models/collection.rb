@@ -2,7 +2,8 @@
 # pages show them `shuffled` so each gets its time up front. With
 # `from` and `until` (MM-DD, both days included, every year) it is seasonal and takes its turn on
 # the home page only between them. Without them it is permanent, and is on the home page when the
-# curators set `home`. Its own page works all year either way.
+# curators set `home`. Its own page works all year either way. `curator` is the GitHub login of
+# whoever put it together, when the catalog names one.
 class Collection
   # How long an order lasts: as long as browsers keep a page (ApplicationController#set_public_cache).
   SHUFFLE_EVERY = 5.minutes
@@ -11,12 +12,13 @@ class Collection
   # browser or a proxy would be confirmed as current and never change.
   def self.shuffle_turn(now = Time.current) = now.to_i / SHUFFLE_EVERY.to_i
 
-  attr_reader :slug, :title, :description, :from, :until, :themes
+  attr_reader :slug, :title, :description, :curator, :from, :until, :themes
 
   def initialize(data, by_slug)
     @slug = data["slug"].to_s.freeze
     @title = data["title"].to_s.freeze
     @description = data["description"].presence&.freeze
+    @curator = data["curator"].presence&.freeze
     @from = data["from"].presence&.freeze
     @until = data["until"].presence&.freeze
     @home = data["home"] == true

@@ -21,6 +21,9 @@
               <% if collection.description %>
                 <p class="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground"><%= collection.description %></p>
               <% end %>
+              <% if collection.curator %>
+                <p class="mt-3 text-[13px] text-muted-foreground">Curated by <span class="text-foreground"><%= collection.curator %></span></p>
+              <% end %>
               <p class="mt-6 flex items-center gap-1.5 text-[13px] font-medium" aria-hidden="true">
                 Browse <%= pluralize(collection.size, "theme") %>
                 <span class="transition-transform duration-200 group-hover:translate-x-1">→</span>

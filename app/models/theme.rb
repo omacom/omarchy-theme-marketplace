@@ -30,11 +30,27 @@ class Theme
     "BACKGROUND_COMPANION_ORPHAN" => "Some intro or loop videos have no matching wallpaper"
   }.freeze
 
-  ATTRS = %i[slug name repo artist description license mode hue colors generation ignored_on_install
+  ATTRS = %i[slug name repo artist description license mode modes hue colors generation ignored_on_install
              backgrounds preview commit pushed_at stars added_at tags featured warnings findings archived
-             install name_downcase search_haystack].freeze
+             install name_downcase search_haystack omarchy_min palette_file].freeze
 
   attr_reader(*ATTRS)
+
+  # The parts of the desktop a theme can bring beyond colors and wallpapers (the catalog's `pieces`),
+  # in the words the theme page uses. One the site does not know yet is left out.
+  Piece = Data.define(:icon, :name, :detail)
+  PIECES = {
+    "windows" => Piece.new(:window, "Windows", "Titlebars, frames"),
+    "bar" => Piece.new(:dock, "Bar", "Layout, dock"),
+    "desktop" => Piece.new(:computer, "Desktop", "Icons, widgets"),
+    "lock" => Piece.new(:lock, "Lock screen", "Layout, widgets"),
+    "icons" => Piece.new(:apps, "Icons", "App icons"),
+    "cursors" => Piece.new(:cursor, "Cursors", "Pointer set"),
+    "fonts" => Piece.new(:font, "Fonts", "Lettering"),
+    "screensaver" => Piece.new(:screen, "Screensaver", "Shader or movie"),
+    "splash" => Piece.new(:power, "Splash", "Unlock, shutdown"),
+    "sound" => Piece.new(:volume, "Sound", "Plays at login")
+  }.freeze
 
   def initialize(data)
     data = data.to_h.transform_keys(&:to_s)
@@ -45,9 +61,14 @@ class Theme
     @description = data["description"]
     @license = data["license"]
     @mode = data["mode"]
+    @modes = (Array(data["modes"]).presence || [ @mode ]).compact.freeze
     @hue = data["hue"]
     @colors = data.fetch("colors", {}).transform_keys(&:to_s)
     @generation = data["generation"]
+    @supertheme = data["supertheme"] == true
+    @pieces = Array(data["pieces"]).freeze
+    @omarchy_min = data["omarchy_min"].presence
+    @palette_file = Array(data["installed_files"]).include?("theme.toml") ? "theme.toml" : "colors.toml"
     @ignored_on_install = Array(data["ignored_on_install"])
     @backgrounds = data.fetch("backgrounds", {}).transform_keys(&:to_s)
     @preview = data.fetch("preview", {}).transform_keys(&:to_s)
@@ -62,7 +83,7 @@ class Theme
     @archived = data["archived"] == true
     @install = data["install"]
     @name_downcase = @name.to_s.downcase.freeze
-    @search_haystack = [ @name, artist_login, @tags.join(" "), @description, @mode, @hue ].compact.join(" ").downcase.freeze
+    @search_haystack = [ @name, artist_login, @tags.join(" "), @description, @modes.join(" "), @hue, ("supertheme" if @supertheme) ].compact.join(" ").downcase.freeze
     @oklab = @colors.filter_map { |k, v| (hex = Color.normalize(v)) && [ k, Color.oklab(hex) ] }.to_h.freeze
   end
 
@@ -77,6 +98,17 @@ class Theme
 
   # At least one wallpaper is a video (the catalog's backgrounds.has_video).
   def video? = backgrounds["has_video"] == true
+
+  # A `theme.toml` that changes more of the desktop than its colors. The registry decides.
+  def supertheme? = @supertheme
+
+  # What it brings beyond colors and wallpapers, supertheme or not.
+  def pieces = @pieces.filter_map { |piece| PIECES[piece] }
+
+  # "Omarchy v4.7+" for a theme that does not work on every Omarchy the marketplace covers.
+  def omarchy_label = omarchy_min && "Omarchy v#{omarchy_min.sub(/\A(\d+\.\d+)\.0\z/, "\\1")}+"
+
+  # The mode it starts in; `modes` has every one it comes in, that one first.
   def dark? = mode == "dark"
   def light? = mode == "light"
   def accent = colors["accent"]
@@ -102,6 +134,7 @@ class Theme
       paths = Array(by_code[code]).filter_map { |f| f["path"].presence }.uniq
       { code: code, label: label, detail: paths.presence&.join(", ") }
     }.uniq { |w| w[:code] }
+    list.unshift({ code: "OMARCHY_MIN", label: "Needs #{omarchy_label}", detail: nil }) if omarchy_min
     list << { code: "REPO_ARCHIVED", label: "Upstream repository is archived", detail: nil } if archived?
     list
   end

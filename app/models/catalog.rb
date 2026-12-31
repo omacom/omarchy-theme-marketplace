@@ -148,6 +148,7 @@ class Catalog
   attr_reader :themes, :artists, :artist_stats, :dark, :light, :collections
 
   def size = @themes.size
+  def superthemes? = @themes.any?(&:supertheme?)
   def find(slug) = @by_slug[slug]
   def find!(slug) = find(slug) || raise(NotFound, "No theme #{slug.inspect}")
   # One of the NEW_LIMIT latest themes, and listed recently enough. The date is checked per

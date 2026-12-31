@@ -8,6 +8,9 @@
     <% if catalog.new?(theme) %>
       <%= ui_badge "New", class: "absolute top-2 left-2 z-10" %>
     <% end %>
+    <% if theme.supertheme? %>
+      <%= tag.span icon(:flashlight), role: "img", title: "Supertheme", "aria-label": "Supertheme", class: badge_class(class: "absolute top-2 right-2 z-10 px-1") %>
+    <% end %>
     <span class="block overflow-hidden">
       <%= image_tag theme.image, srcset: { theme.thumb => "480w", theme.image => "1200w" }, sizes: sizes,
             alt: "#{theme.name} theme preview", loading: (eager ? "eager" : "lazy"), decoding: (eager ? nil : "async"),

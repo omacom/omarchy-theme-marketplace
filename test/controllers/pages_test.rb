@@ -305,6 +305,44 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", artist_path("HalmyLyseas")
   end
 
+  test "a supertheme is marked on its card and page, which say what it changes" do
+    data = Catalog.snapshot.deep_dup
+    entry = data["themes"].find { |t| t["slug"] == "nujabes" }
+    entry.merge!("supertheme" => true, "mode" => "light", "modes" => %w[light dark], "pieces" => %w[bar sound unheard-of],
+                 "omarchy_min" => "4.7.0", "installed_files" => %w[theme.toml])
+    with_catalog(data) do
+      get root_path(super: 1)
+      assert_response :success
+      assert_select "a[data-key=super][aria-current=true]", text: /Super/
+      assert_select "#gallery-state[data-super='1']"
+      assert_select "#gallery-state ~ div [data-slot=card]", count: 1
+      assert_select "[data-slot=card] [role=img][title=Supertheme]", minimum: 1
+
+      get theme_path("nujabes")
+      assert_response :success
+      assert_select "header h1 + a[href=?][title=Supertheme]", root_path(super: 1, anchor: "themes")
+      assert_select "header [data-slot=badge]", text: "Omarchy v4.7+"
+      assert_select "header a[href=?]", root_path(mode: "light", anchor: "themes"), text: "Light"
+      assert_select "header a[href=?]", root_path(mode: "dark", anchor: "themes"), text: "Dark"
+      assert_select "h2", text: "What this supertheme changes"
+      assert_select "h2:contains('What this supertheme changes') ~ ul li", count: 2
+      assert_select "h2 ~ ul li span", text: "Bar"
+      assert_select "h2 ~ ul li span", text: "Plays at login"
+      assert_select "li", text: "Needs Omarchy v4.7+"
+      assert_select "code", text: "theme.toml"
+    end
+  end
+
+  test "nothing about superthemes shows without one" do
+    get root_path
+    assert_select "a[data-key=super]", count: 0
+    assert_select "[title=Supertheme]", count: 0
+    get theme_path("nujabes")
+    assert_select "h2", text: /What this (super)?theme changes/, count: 0
+    assert_select "[data-slot=badge]", text: /Omarchy v/, count: 0
+    assert_select "code", text: "colors.toml"
+  end
+
   test "theme page shows similar themes and links to its accent" do
     get theme_path("nujabes")
     assert_select "h2", "Similar themes"
@@ -671,6 +709,16 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   # The snapshot with a winter collection of seven themes, for the length of the block.
+  def with_catalog(data)
+    original = Catalog.method(:snapshot)
+    Catalog.define_singleton_method(:snapshot) { data }
+    Catalog.reset!
+    yield
+  ensure
+    Catalog.define_singleton_method(:snapshot, original)
+    Catalog.reset!
+  end
+
   def with_collections
     themes = Catalog.new(Catalog.snapshot).themes.first(7).map(&:slug)
     data = Catalog.snapshot.merge("collections" => [ { "slug" => "winter", "title" => "Winter collection",

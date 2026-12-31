@@ -50,7 +50,12 @@
     <%# The name on the left; what it is, on the right from lg, level with the bottom of the name. %>
     <header class="mt-6 grid grid-cols-1 gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end">
       <div class="min-w-0">
-        <h1 class="font-heading text-4xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl"><%= @theme.name %></h1>
+        <%# The heading is inline so the bolt follows its last word; the no-break space keeps it from
+            wrapping onto a line of its own. %>
+        <div class="font-heading text-4xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">
+          <h1 class="inline"><%= @theme.name %></h1><% if @theme.supertheme? %>&nbsp;<%= link_to icon(:flashlight_fill, class: "inline size-[0.7em] align-[-0.06em]"), root_path(super: 1, anchor: "themes"), title: "Supertheme", "aria-label": "Supertheme, browse all superthemes",
+                class: "text-primary transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" %><% end %>
+        </div>
         <p class="mt-3 text-sm text-muted-foreground">
           by <a href="<%= artist_path(@theme.artist_login) %>" class="text-foreground underline-offset-4 hover:underline"><%= @theme.artist_login %></a>
         </p>
@@ -62,8 +67,11 @@
         <div class="flex flex-wrap items-center gap-1.5">
           <% if catalog.new?(@theme) %><%= ui_badge "New" %><% end %>
           <% if @theme.featured? %><%= ui_badge "Featured", variant: :secondary %><% end %>
-          <%= link_to @theme.mode.capitalize, root_path(mode: @theme.mode, anchor: "themes"), title: "Browse #{@theme.mode} themes",
-                class: badge_class(variant: :outline, class: "pointer-coarse:h-8 pointer-coarse:px-2.5"), data: { slot: "badge" } %>
+          <% if @theme.omarchy_label %><%= ui_badge @theme.omarchy_label, variant: :secondary, class: "pointer-coarse:h-8 pointer-coarse:px-2.5" %><% end %>
+          <% @theme.modes.each do |mode| %>
+            <%= link_to mode.capitalize, root_path(mode: mode, anchor: "themes"), title: "Browse #{mode} themes",
+                  class: badge_class(variant: :outline, class: "pointer-coarse:h-8 pointer-coarse:px-2.5"), data: { slot: "badge" } %>
+          <% end %>
           <%= link_to root_path(hue: @theme.hue, anchor: "themes"), title: "Browse #{@theme.hue_label.downcase} themes",
                 class: badge_class(variant: :outline, class: "gap-1.5 pointer-coarse:h-8 pointer-coarse:px-2.5"), data: { slot: "badge" } do %>
             <span class="size-2.5 rounded-full" style="background-color: <%= @theme.accent %>"></span><%= @theme.hue_label %>
@@ -156,10 +164,32 @@
   </div>
 </section>
 
+<%# What it brings beyond colors and wallpapers; most themes bring nothing more. %>
+<% if @theme.pieces.any? %>
+  <section class="border-b border-border">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <h2 class="font-heading text-lg font-semibold tracking-tight">What this <%= @theme.supertheme? ? "supertheme" : "theme" %> changes</h2>
+      <p class="mt-1 text-[13px] text-muted-foreground">On top of colors and wallpapers, on Omarchy v4.7 and newer.</p>
+      <%# Framed like the palette's swatches below; all ten make two full rows from lg. %>
+      <ul class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <% @theme.pieces.each do |piece| %>
+          <li class="flex items-center gap-3 border border-border bg-card px-3 py-2.5 text-card-foreground">
+            <%= icon piece.icon, class: "size-5 shrink-0 text-primary" %>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium"><%= piece.name %></span>
+              <span class="block text-xs text-muted-foreground"><%= piece.detail %></span>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>
+
 <section class="border-b border-border">
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <h2 class="font-heading text-lg font-semibold tracking-tight">Palette</h2>
-    <p class="mt-1 text-[13px] text-muted-foreground">From the theme's <code>colors.toml</code>. Click a color to copy it.</p>
+    <p class="mt-1 text-[13px] text-muted-foreground">From the theme's <code><%= @theme.palette_file %></code>. Click a color to copy it.</p>
     <%# Accent/background/foreground fit any width; the two terminal rows share one sideways
         scroller on phones so base and bright colors stay aligned. %>
     <% base, *terminal = @theme.palette_rows %>

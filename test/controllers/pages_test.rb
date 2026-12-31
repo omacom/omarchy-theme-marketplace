@@ -511,7 +511,8 @@ class PagesTest < ActionDispatch::IntegrationTest
 
   test "gallery cards offer the thumbnail in a srcset" do
     get root_path
-    theme = Catalog.new(Catalog.snapshot).themes.find(&:featured?)
+    # Whichever theme comes first: the featured ones are shuffled every few minutes.
+    theme = Catalog.new(Catalog.snapshot).find!(css_select("[data-slot=card]").first["data-theme-slug"])
     assert_select "[data-slot=card] img[srcset*=?][srcset*=?][sizes][loading=eager]",
       "#{theme.thumb} 480w", "#{theme.image} 1200w"
     assert_select "[data-slot=card] img[loading=lazy]"

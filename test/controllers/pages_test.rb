@@ -223,6 +223,26 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Featured"
   end
 
+  test "a collection credits its curator, linked to their artist page or to GitHub" do
+    artist = Catalog.new(Catalog.snapshot).themes.first.artist_login
+    { artist => artist_path(artist), "no-themes-here" => "https://github.com/no-themes-here" }.each do |login, href|
+      with_collections(curator: login) do
+        get collection_path("winter")
+        assert_select "p", text: "Curated by #{login}"
+        assert_select "p a[href=?]", href, text: login
+        get collections_path
+        assert_select "[data-slot=card] p", text: "Curated by #{login}", count: 1
+      end
+    end
+
+    with_collections do
+      [ collection_path("winter"), collections_path ].each do |path|
+        get path
+        refute_includes response.body, "Curated by"
+      end
+    end
+  end
+
   test "pages showing a collection change with its order, and are unchanged until then" do
     with_collections do
       start = Time.utc(2026, 12, 19, 12)
@@ -708,7 +728,6 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_equal catalog.find("nujabes").pushed_at.utc.iso8601, nujabes
   end
 
-  # The snapshot with a winter collection of seven themes, for the length of the block.
   def with_catalog(data)
     original = Catalog.method(:snapshot)
     Catalog.define_singleton_method(:snapshot) { data }
@@ -719,10 +738,11 @@ class PagesTest < ActionDispatch::IntegrationTest
     Catalog.reset!
   end
 
-  def with_collections
+  # The snapshot with a winter collection of seven themes, for the length of the block.
+  def with_collections(**extra)
     themes = Catalog.new(Catalog.snapshot).themes.first(7).map(&:slug)
     data = Catalog.snapshot.merge("collections" => [ { "slug" => "winter", "title" => "Winter collection",
-      "from" => "12-01", "until" => "01-05", "themes" => themes } ])
+      "from" => "12-01", "until" => "01-05", "themes" => themes, **extra.stringify_keys } ])
     original = Catalog.method(:snapshot)
     Catalog.define_singleton_method(:snapshot) { data }
     Catalog.reset!

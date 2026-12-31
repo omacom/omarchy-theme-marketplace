@@ -17,6 +17,12 @@
     <% if @collection.description %>
       <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground"><%= @collection.description %></p>
     <% end %>
+    <% if @collection.curator %>
+      <p class="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+        <%= image_tag "https://github.com/#{@collection.curator}.png?size=48", alt: "", width: 24, height: 24, class: "size-6 shrink-0 border border-border bg-muted object-cover" %>
+        <span>Curated by <%= curator_link @collection.curator, class: "text-foreground underline-offset-4 hover:underline" %></span>
+      </p>
+    <% end %>
     <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-controller="theme-list" data-action="click->theme-list#remember">
       <% @collection.shuffled.each do |theme| %><%= render "themes/card", theme: theme %><% end %>
     </div>

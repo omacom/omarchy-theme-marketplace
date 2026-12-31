@@ -9,9 +9,13 @@ class SeoController < ActionController::Base
   end
 
   def robots
-    return unless set_public_cache(max_age: 3600, swr: 86_400, extra_etag: "robots")
+    return unless set_public_cache(max_age: 3600, swr: 86_400, extra_etag: "robots-2")
 
-    render plain: "User-agent: *\nAllow: /\nDisallow: #{random_theme_path}\n\nSitemap: #{sitemap_url}\n"
+    # Search engines stay out of /random, but its share card must be reachable, and so must the page
+    # itself for the crawlers that draw link previews.
+    previews = LinkPreview::CRAWLERS.map { |name| "User-agent: #{name}\n" }.join
+    render plain: "User-agent: *\nAllow: /\nAllow: #{random_og_image_path}\nDisallow: #{random_theme_path}\n\n" \
+                  "#{previews}Allow: /\n\nSitemap: #{sitemap_url}\n"
   end
 
   private

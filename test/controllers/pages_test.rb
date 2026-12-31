@@ -297,6 +297,29 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 
+  test "surprise me shows link-preview crawlers its own card instead of redirecting" do
+    imessage = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) " \
+               "Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0"
+    [ "Twitterbot/1.0", "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+      "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)", "WhatsApp/2.23.20.0",
+      "Mozilla/5.0 (compatible; Bluesky Cardyb/1.1)", imessage ].each do |user_agent|
+      get random_theme_path, headers: { "User-Agent" => user_agent, "Accept" => "*/*" }
+      assert_response :success, user_agent
+      assert_equal "no-store", response.headers["Cache-Control"]
+      assert_select "meta[property='og:title'][content^='Surprise me']"
+      assert_select "meta[property='og:url'][content=?]", random_theme_url
+      assert_select "meta[property='og:image'][content^='http'][content*='/random/og.jpg?v=']"
+    end
+  end
+
+  test "surprise me still redirects people, in browsers and inside apps" do
+    chrome = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+    [ chrome, "#{chrome} LinkedInApp", "#{chrome} [Pinterest/Android]" ].each do |user_agent|
+      get random_theme_path, headers: { "User-Agent" => user_agent }
+      assert_response :see_other, user_agent
+    end
+  end
+
   test "theme page shows install command, palette and og tags" do
     get theme_path("nujabes")
     assert_response :success
@@ -709,6 +732,10 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/plain", response.media_type
     assert_match(/^Allow: \/$/, response.body)
+    everyone, previews = response.body.split("\n\n")
+    assert_match(/^Disallow: \/random$/, everyone)
+    assert_match(/^User-agent: Twitterbot$/, previews)
+    assert_no_match(/Disallow/, previews)
     assert_match(/^Sitemap: #{Regexp.escape(sitemap_url)}$/, response.body)
   end
 

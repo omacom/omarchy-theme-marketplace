@@ -1,5 +1,5 @@
-# The share card images named by og:image on theme, artist and collection pages (OgImage draws them),
-# and the pictures to post from /stats (StatsImage).
+# The share card images named by og:image on theme, artist and collection pages and by /random
+# (OgImage draws them), and the pictures to post from /stats (StatsImage).
 #
 # Not an ApplicationController: link-preview crawlers don't send a modern browser's user agent, and
 # allow_browser would turn them away. A card is drawn once per catalog change, then served from
@@ -25,6 +25,13 @@ class OgImagesController < ActionController::Base
   def collection
     collection = catalog.find_collection(params[:slug]) or return head(:not_found)
     serve(OgImage.collection_key(collection)) { |card| card.collection_card(collection) }
+  end
+
+  def random
+    themes = catalog.themes
+    return head(:not_found) if themes.empty?
+
+    serve(OgImage.random_key(themes)) { |card| card.random_card(themes) }
   end
 
   # `timeframe` and `lines` are the state of a chart. Only values the charts know reach the key, so

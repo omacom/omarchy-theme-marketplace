@@ -37,6 +37,15 @@ class OgImagesTest < ActionDispatch::IntegrationTest
     assert_select "meta[property='og:image'][content*='/collections/featured/og.jpg?v=']"
   end
 
+  test "the share card for /random" do
+    get random_og_image_path
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    assert_match "public", response.headers["Cache-Control"]
+    assert_equal [ 1200, 630 ], Vips::Image.new_from_buffer(response.body, "").then { [ it.width, it.height ] }
+  end
+
   test "every picture /stats offers is a 1600x900 PNG" do
     get stats_path
     assert_response :success

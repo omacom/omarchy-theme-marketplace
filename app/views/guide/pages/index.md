@@ -25,9 +25,18 @@ Wallpapers go directly in `backgrounds/`. They can be stills (`jpg`, `png`, `web
 - an **intro** in `backgrounds/intros/`, played once when the theme or that background is chosen and at login — `backgrounds/intros/road.mp4` for `backgrounds/road.webp`. Aim for five to seven seconds, ending on the still.
 - a **loop** in `backgrounds/loops/`, played in the still's place while on AC power — `backgrounds/loops/road.mp4`. Its first and last frames should be the still, and it should run twenty seconds or less.
 
-The boot splash with its drive-unlock prompt and the login screen take the theme's `background`, `foreground`, `accent` and `red` colors. To give them their own, set `splash_background`, `splash_foreground`, `splash_accent` or `splash_error` in `colors.toml`. Themes no longer ship unlock images, and icons are chosen separately under **Appearance → Icons**, so `unlock.png`, `preview-unlock.png` and `icons.theme` aren't used.
+The boot splash with its drive-unlock prompt and the login screen take the theme's `background`, `foreground`, `accent` and `red` colors. To give them their own, set `splash_background`, `splash_foreground`, `splash_accent` or `splash_error` in `colors.toml`. Themes no longer ship unlock images, and icons are chosen separately under **Appearance → Icons**, so `unlock.png`, `preview-unlock.png` and `icons.theme` at the root aren't used. A [supertheme](#superthemes) can bring its own.
 
 Omarchy drops anything that could run code when a theme is installed from a repo: `.lua` files, terminal configs (`alacritty.toml`, `foot.ini`, `ghostty.conf`, `kitty.conf`), `vscode.json`, and symlinks. Don't build the theme around those — they're regenerated from `colors.toml`.
+
+### Superthemes
+
+From Omarchy v4.7, a theme can change more of the desktop than its colors. Its palette and settings go in a `theme.toml`, and the marketplace marks it as a supertheme when it brings at least one of these:
+
+- **Settings in `theme.toml`** — titlebars or window frames (`[windows]`), the bar or dock (`[bar]`, `[dock]`), desktop icons or widgets (`[desktop]`), a lock screen layout (`[lock]`).
+- **Files** — app icons directly in `icons/`, a cursor set in `cursors/`, `fonts/`, a `screensaver/`, `splash/unlock.png` or `splash/shutdown.png`, or a `startup.mp3`, `.ogg` or `.wav`.
+
+There's nothing to fill in: the theme's page lists what it changes, and the gallery's **Super** filter finds it. Using one of Omarchy's own icon or cursor sets doesn't count. Older versions of Omarchy don't read `theme.toml`, so a theme without a `colors.toml` as well is marked **Omarchy v4.7+**.
 
 ## Submit a theme
 
@@ -57,7 +66,7 @@ Link people from your repository to your theme's page with either of these. The 
 
 ## What gets checked
 
-**Blocks a listing** — repository missing, private, or over 1 GB with its git history; theme files over 400 MB in total; theme files not at the repository root; symlinks; no palette, or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
+**Blocks a listing** — repository missing, private, or over 1 GB with its git history; theme files over 400 MB in total; theme files not at the repository root; symlinks; no palette (`colors.toml` or `theme.toml`), or one missing `accent`, `background`, `foreground`, `red`, `yellow`, `green`, `cyan`, `blue` or `magenta`; no `preview.png` at the root, or one narrower than 1000 px; a preview that is just one of the theme's wallpapers (on a new submission now; for themes already listed, from January 8, 2027); no wallpaper directly in `backgrounds/`; an image over 50 MB or 40 megapixels; a repository name that gives an install name Omarchy refuses.
 
 **Shown as notes, never blocks** — files Omarchy drops on install; `mode` missing or declared inconsistently; wallpapers oversized, in other subfolders, or with unusual filenames; an intro or loop with no still of the same name; a preview that isn't 16:9, or until January 8, 2027 on a theme already listed, one that is just a wallpaper; no README, LICENSE, or `omarchy-theme` GitHub topic; scripts or binaries in the repository.
 
@@ -81,7 +90,7 @@ Or open **Super + Space → Install → Style → Theme** and paste the address.
 - **Update** — `omarchy theme update` pulls the latest commit of each installed theme, or **Update → Extra Themes** in the menu.
 - **Remove** — `omarchy theme remove <name>`, or **Remove → Theme** in the menu. Switch to another theme first if the one you're removing is active.
 
-Themes installed from a repository can only contribute colors, wallpapers (with their intros and loops) and previews — never code.
+Themes installed from a repository can only contribute colors, wallpapers (with their intros and loops), previews and, from Omarchy v4.7, the pieces of a [supertheme](#superthemes) — never code.
 
 ### Directly from Omarchy
 

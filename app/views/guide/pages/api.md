@@ -25,9 +25,12 @@ The base URL is currently a development host and will move to `cdn.themes.omarch
   "description": "A Nujabes tribute theme for Omarchy",
   "license": "MIT",
   "mode": "dark",
+  "modes": ["dark"],
   "hue": "purple",
   "colors": { "accent": "#b26ac6", "background": "#0d0a11", "...": "..." },
   "generation": "native",
+  "supertheme": false,
+  "pieces": [],
   "ignored_on_install": [],
   "installed_files": ["LICENSE", "README.md", "backgrounds/bg.jpg", "colors.toml", "icons.theme", "preview.png"],
   "backgrounds": { "count": 1, "has_video": false, "total_bytes": 1081450 },
@@ -44,6 +47,10 @@ The base URL is currently a development host and will move to `cdn.themes.omarch
 ```
 
 `install` installs the theme by name, at `commit`.
+
+`mode` is the one the theme starts in, and `modes` has every mode it comes in.
+
+`pieces` is what the theme brings beyond colors and wallpapers: any of `windows`, `bar`, `desktop`, `lock`, `icons`, `cursors`, `fonts`, `screensaver`, `splash` and `sound`. `supertheme` is true for a theme with a `theme.toml` and at least one piece. `omarchy_min` is there only when the theme needs a newer Omarchy than the catalog's own `omarchy_min`. `catalog.min.json` has `supertheme` and `omarchy_min` too. An entry may lack any of these until the theme is next validated.
 
 `installed_files` is what `omarchy theme install <name>` puts on a machine: only the files Omarchy reads from a theme, plus LICENSE and README. `ignored_on_install` lists what a URL install clones but Omarchy then drops.
 

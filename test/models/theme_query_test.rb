@@ -39,6 +39,36 @@ class ThemeQueryTest < ActiveSupport::TestCase
     assert_not query(video: "yes").video?
   end
 
+  test "super keeps superthemes, and a theme with both modes counts under each" do
+    theme = ->(slug, **more) { { "slug" => slug, "name" => slug, "mode" => "dark", "hue" => "blue", "author" => { "login" => "a" } }.merge(more.transform_keys(&:to_s)) }
+    catalog = Catalog.new("themes" => [
+      theme.("both", modes: %w[light dark], mode: "light", supertheme: true),
+      theme.("super", supertheme: true, backgrounds: { "has_video" => true }),
+      theme.("plain", supertheme: false), theme.("old")
+    ])
+    run = ->(**params) { ThemeQuery.new(catalog, params.merge(sort: "name")) }
+    slugs = ->(**params) { run.(**params).results.map(&:slug) }
+
+    assert_equal %w[both super], slugs.(super: "1")
+    assert_equal %w[both], slugs.(super: "1", mode: "light")
+    assert_equal %w[both old plain super], slugs.(mode: "dark")
+    assert_equal %w[super], slugs.(super: "1", video: "1")
+    assert_equal %w[both super], slugs.(q: "supertheme")
+    assert_equal %w[both super], slugs.(super: "1", color: "#ff0000").sort
+
+    q = run.(super: "1")
+    assert q.filtered?
+    assert_equal "1", q.params_for[:super]
+    assert_equal({ "light" => 1, "dark" => 2 }, q.mode_counts)
+    assert_equal({ "blue" => 2 }, q.hue_counts)
+    assert_equal 1, q.video_count
+    assert_equal 2, run.().supertheme_count
+    assert_equal 1, run.(video: "1").supertheme_count
+    assert_equal 1, run.(mode: "light").supertheme_count
+    assert catalog.superthemes?
+    assert_not @catalog.superthemes?
+  end
+
   test "links from before the filters were split still work" do
     assert_equal "dark", query(filter: "dark").mode
     assert_equal "blue", query(filter: "blue").hue

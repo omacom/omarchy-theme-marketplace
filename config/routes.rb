@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   get "stats/:image.png", to: "og_images#stats", as: :stats_image, constraints: { image: /[a-z-]+/ }, format: false
 
   # Share cards for og:image (OgImagesController).
+  get "random/og.jpg", to: "og_images#random", as: :random_og_image, format: false
   get "themes/:slug/og.jpg", to: "og_images#theme", as: :theme_og_image, constraints: { slug: %r{[^/]+} }, format: false
   get "collections/:slug/og.jpg", to: "og_images#collection", as: :collection_og_image, constraints: { slug: /[a-z0-9-]+/ }, format: false
   get "artists/:login/og.jpg", to: "og_images#artist", as: :artist_og_image, constraints: { login: /[A-Za-z0-9-]+/ }, format: false

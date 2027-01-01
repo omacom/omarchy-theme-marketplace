@@ -1,6 +1,7 @@
 class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  # Link-preview crawlers are let through: iMessage's says it is Safari 9.
+  allow_browser versions: :modern, unless: -> { LinkPreview.crawler?(request.user_agent) }
 
   helper_method :catalog, :metrics
 

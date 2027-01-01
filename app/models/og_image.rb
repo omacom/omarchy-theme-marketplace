@@ -1,7 +1,7 @@
 require "net/http"
 
-# The Open Graph share cards for theme, artist and collection pages: 1200×630 JPEGs drawn with libvips. Shapes
-# are small SVGs, text is Pango in JetBrains Mono (vendor/fonts, static cuts of the site's web
+# The Open Graph share cards for theme, artist and collection pages and /random: 1200×630 JPEGs drawn
+# with libvips. Shapes are small SVGs, text is Pango in JetBrains Mono (vendor/fonts, static cuts of the site's web
 # font), and the screenshots come from the catalog's preview URLs. Every color, name and number
 # comes from the catalog; a theme's card is drawn in that theme's own palette, an artist's and a
 # collection's in the site's dark one. All carry the site header's lockup: the Omarchy wordmark in the primary color
@@ -10,6 +10,7 @@ require "net/http"
 #   OgImage.new.theme_card(theme)            # => JPEG bytes
 #   OgImage.new.artist_card(login, themes)
 #   OgImage.new.collection_card(collection)
+#   OgImage.new.random_card(themes)          # /random, "Surprise me"
 #
 # A screenshot or avatar that can't be fetched is drawn without (a palette panel, an initial), and
 # `complete?` turns false so the caller can avoid keeping that card for long.
@@ -26,6 +27,23 @@ class OgImage
   SHOT_Y = (HEIGHT - SHOT_HEIGHT) / 2
   TEXT_WIDTH = SHOT_X - MARGIN - 48
   RADIUS = 14
+  # The panel on the card for /random: a grid of squares with a question mark in the middle.
+  PANEL_COLOR = "#141414"
+  PANEL_COLUMNS = 33
+  PANEL_ROWS = 14
+  PANEL_CELL = 32
+  QUESTION_MARK = [
+    " ##### ",
+    "#######",
+    "##   ##",
+    "     ##",
+    "   ####",
+    "   ### ",
+    "   ##  ",
+    "       ",
+    "   ##  ",
+    "   ##  "
+  ].freeze
   SWATCH_KEYS = %w[accent red yellow green cyan blue magenta].freeze
   # The header's wordmark (public/brand) and label, at about 1.7× the header's size.
   WORDMARK = Rails.root.join("public/brand/omarchy-wordmark.svg").read.freeze
@@ -66,6 +84,18 @@ class OgImage
   def self.collection_key(collection)
     shown = collection.themes.first(3)
     digest("collection", collection.slug, collection.title, collection.size, shown.map { |t| [ t.slug, t.image ] })
+  end
+
+  def self.random_key(themes)
+    digest("random", accents(themes))
+  end
+
+  # Every accent in the catalog once, around the color wheel, without the near-greys.
+  def self.accents(themes)
+    themes.filter_map { |t| Color.normalize(t.accent) }.uniq
+      .map { |hex| [ hex, Color.oklab(hex) ] }
+      .select { |_, (_, a, b)| Math.hypot(a, b) > 0.06 }
+      .sort_by { |hex, (_, a, b)| [ Math.atan2(b, a), hex ] }.map(&:first)
   end
 
   def self.digest(*parts) = Digest::SHA256.hexdigest([ VERSION, *parts ].to_json)[0, 20]
@@ -170,6 +200,32 @@ class OgImage
     render(colors[:background], layers)
   end
 
+  # /random: "Surprise ? theme" across one wide panel, under the centered lockup.
+  def random_card(themes)
+    colors = SITE_COLORS
+    lockup = brand(colors[:accent], colors[:foreground])
+    panel = mystery_panel(self.class.accents(themes))
+    panel_x = (WIDTH - panel.width) / 2
+    panel_y = 106
+    # The words stand equally far from the part of the question mark beside them: at their height its
+    # left side is only the stem, three squares in, so "Surprise" tucks in under the hook. They share a
+    # baseline: images of text are cropped to the ink, so each word is placed by its height without the
+    # letter that hangs below the line.
+    half_mark = QUESTION_MARK.first.size * PANEL_CELL / 2
+    stem = WIDTH / 2 - half_mark + 3 * PANEL_CELL
+    word = ->(string) { text(string, size: 72, color: colors[:foreground], weight: :bold) }
+    before, after = word.("Surprise"), word.("theme")
+    baseline = panel_y + (panel.height + after.height) / 2
+
+    render(colors[:background], [
+      [ lockup, (WIDTH - lockup.width) / 2, 42 ],
+      *framed(panel, panel_x, panel_y, colors),
+      [ before, stem - 48 - before.width, baseline - word.("Surrise").height ],
+      [ after, WIDTH / 2 + half_mark + 48, baseline - after.height ],
+      [ bar(colors[:accent]), 0, HEIGHT - 8 ]
+    ])
+  end
+
   private
 
   def theme_colors(theme)
@@ -226,10 +282,14 @@ class OgImage
   def framed_shot(theme, width, x, y, colors, prefetched: nil)
     height = width * 9 / 16
     picture = screenshot(theme, width, height, prefetched: prefetched) || palette_panel(theme, width, height)
-    shadow_layer, pad = shadow(width, height)
+    framed(picture, x, y, colors)
+  end
+
+  def framed(picture, x, y, colors)
+    shadow_layer, pad = shadow(picture.width, picture.height)
     [ [ shadow_layer, x - pad, y - pad + 14 ],
       [ rounded(picture, RADIUS), x, y ],
-      [ border(width, height, colors[:foreground]), x, y ] ]
+      [ border(picture.width, picture.height, colors[:foreground]), x, y ] ]
   end
 
   # An artist's themes as a cascade: the first is in front, lowest and furthest left.
@@ -246,6 +306,31 @@ class OgImage
     themes.each_with_index.reverse_each.flat_map do |theme, i|
       framed_shot(theme, width, right - width - (steps - i) * dx, top + (steps - i) * dy, colors, prefetched: prefetched)
     end
+  end
+
+  # A pixel question mark in the catalog's accents, in a field of dim ones like the home page's hero.
+  # The field is seeded, so the panel is the same each time it is drawn.
+  def mystery_panel(accents)
+    accents = accents.presence || [ SITE_COLORS[:accent] ]
+    field = Random.new(7)
+    gap = 4
+    pad = 8
+    left = (PANEL_COLUMNS - QUESTION_MARK.first.size) / 2
+    top = (PANEL_ROWS - QUESTION_MARK.size) / 2
+    rects = (0...PANEL_ROWS).to_a.product((0...PANEL_COLUMNS).to_a).map do |row, column|
+      lit = row >= top && column >= left && QUESTION_MARK[row - top]&.slice(column - left) == "#"
+      color = accents[field.rand(accents.size)]
+      opacity = 0.04 + 0.16 * field.rand**2
+      if lit
+        along = (row - top + column - left).fdiv(QUESTION_MARK.size + QUESTION_MARK.first.size - 2)
+        color = legible_accent(accents[(along * (accents.size - 1)).round], PANEL_COLOR)
+        opacity = 1
+      end
+      %(<rect x="#{pad + column * PANEL_CELL}" y="#{pad + row * PANEL_CELL}" width="#{PANEL_CELL - gap}" height="#{PANEL_CELL - gap}" fill="#{color}" fill-opacity="#{opacity.round(3)}"/>)
+    end
+    width = PANEL_COLUMNS * PANEL_CELL - gap + 2 * pad
+    height = PANEL_ROWS * PANEL_CELL - gap + 2 * pad
+    srgb(svg(width, height, %(<rect width="#{width}" height="#{height}" fill="#{PANEL_COLOR}"/>#{rects.join})))
   end
 
   def screenshot(theme, width, height, prefetched: nil)

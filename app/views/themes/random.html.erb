@@ -1,0 +1,15 @@
+<%# Only link-preview crawlers get this page (LinkPreview); everyone else is redirected to a theme. %>
+<% content_for :title, titled("Surprise me") %>
+<% content_for :description, "Opens a random theme from the #{number_with_delimiter(catalog.themes.size)} in the marketplace. A new pick every time." %>
+<% content_for :head do %>
+  <%= render "shared/social_meta", url: random_theme_url,
+        image: random_og_image_url(v: OgImage.random_key(catalog.themes)),
+        image_alt: "Surprise theme, with a large question mark made of theme colors between the two words" %>
+<% end %>
+<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+  <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Surprise me</h1>
+  <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground"><%= page_description %></p>
+  <div class="mt-6">
+    <%= ui_button "Browse all themes", href: root_path(anchor: "themes") %>
+  </div>
+</section>

@@ -30,7 +30,7 @@ export default class extends Controller {
 
   key(event) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    if (event.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return
+    if (event.target.closest?.("input, textarea, select, [contenteditable]")) return
     const link = { ArrowLeft: this.prevTarget, ArrowRight: this.nextTarget }[event.key]
     if (link && !link.hidden) link.click()
   }

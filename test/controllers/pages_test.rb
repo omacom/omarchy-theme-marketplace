@@ -400,9 +400,8 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=install-bar] [data-install-bar-target=box] code"
     assert_select "[data-install-bar-target=bar][inert] [data-controller=copy]"
     assert_select "[data-controller=theme-nav][data-theme-nav-slug-value=nujabes] nav[hidden] a[data-theme-nav-target=next][hidden]"
-    assert_select "figure[data-controller=lightbox] dialog"
     assert_select "meta[name=view-transition][content=same-origin]"
-    assert_select "figure > a img[style*='view-transition-name: theme-preview']"
+    assert_select "figure > img[style*='view-transition-name: theme-preview']"
   end
 
   test "gallery searches by color" do
@@ -666,8 +665,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "theme page hero image loads first" do
     get theme_path("nujabes")
     assert_select "figure img[fetchpriority=high]"
-    assert_select "figure > a img[loading]", count: 0
-    assert_select "figure dialog img[loading=lazy]" # the full-size copy waits until it is opened
+    assert_select "figure > img[loading]", count: 0
   end
 
   test "home canonical drops gallery params and the page has social tags" do

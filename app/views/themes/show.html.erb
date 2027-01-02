@@ -105,20 +105,10 @@
 
       <%# The image carries view-transition-name: theme-preview, so it grows out of the card that
           was clicked (theme_list_controller.js names that card's image the same) and morphs
-          between themes on previous/next. Click opens it at full size. %>
-      <figure class="border-t border-border" style="background-color: <%= @theme.placeholder %>" data-controller="lightbox">
-        <a href="<%= @theme.image %>" class="block cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-           aria-label="View the <%= @theme.name %> preview at full size" data-turbo="false" data-action="lightbox#open">
-          <%= image_tag @theme.image, alt: "#{@theme.name} theme preview", width: 1200, height: 675, fetchpriority: "high",
-                style: "view-transition-name: theme-preview", class: "aspect-video w-full object-cover" %>
-        </a>
-        <dialog class="m-auto max-h-[94vh] max-w-[96vw] cursor-zoom-out overflow-hidden bg-transparent p-0 backdrop:bg-black/85" aria-label="<%= @theme.name %> preview, full size"
-                data-lightbox-target="dialog" data-action="click->lightbox#close">
-          <%= image_tag @theme.image, alt: "#{@theme.name} theme preview", width: 1200, height: 675, loading: "lazy", class: "block h-auto max-h-[94vh] w-auto max-w-full" %>
-          <form method="dialog">
-            <%= ui_button type: "submit", variant: :secondary, size: :icon, class: "absolute top-2 right-2", "aria-label": "Close" do %><%= icon :close %><% end %>
-          </form>
-        </dialog>
+          between themes on previous/next. %>
+      <figure class="border-t border-border" style="background-color: <%= @theme.placeholder %>">
+        <%= image_tag @theme.image, alt: "#{@theme.name} theme preview", width: 1200, height: 675, fetchpriority: "high",
+              style: "view-transition-name: theme-preview", class: "aspect-video w-full object-cover" %>
       </figure>
     </div>
 

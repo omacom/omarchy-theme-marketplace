@@ -324,8 +324,7 @@ class PagesTest < ActionDispatch::IntegrationTest
     get theme_path("nujabes")
     assert_response :success
     assert_select "h1", "Nujabes"
-    repo = Catalog.new(Catalog.snapshot).find("nujabes").repo
-    assert_select "a[href=?][aria-label='View on GitHub'][title*=?]", repo, repo.delete_prefix("https://github.com/"), text: ""
+    assert_select "a[href=?][aria-label='View on GitHub'][title='Source code']", Catalog.new(Catalog.snapshot).find("nujabes").repo, text: ""
     assert_select "figure img[alt='Nujabes theme preview'][width='1200']"
     assert_select "[data-theme-hero] header a[href=?]", artist_path("HalmyLyseas"), text: "HalmyLyseas"
     assert_select "dl dd a.font-mono[href*='/commit/']"

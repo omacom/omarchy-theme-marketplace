@@ -97,9 +97,9 @@
         </p>
         <div class="flex shrink-0 gap-2">
           <%= render "shared/copy_button", text: @theme.install_command, label: "Copy command", button_class_extra: "max-md:flex-1" %>
-          <%= ui_button href: @theme.repo, variant: :outline, class: "gap-1.5", target: "_blank", rel: "noopener", "aria-label": "View on GitHub" do %>
-            <%= icon :github, class: "size-4" %> GitHub
-          <% end %>
+          <%# As tall as the copy button beside it on touch screens too. %>
+          <%= ui_button icon(:github), href: @theme.repo, variant: :outline, size: :icon, class: "pointer-coarse:size-10!", target: "_blank", rel: "noopener",
+                title: "View #{@theme.repo.delete_prefix("https://github.com/")} on GitHub: source files, README and issues", "aria-label": "View on GitHub" %>
         </div>
       </div>
 

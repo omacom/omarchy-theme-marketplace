@@ -11,6 +11,7 @@ class Catalog
   TTL = 5.minutes
   # While serving a fallback, try the CDN again this soon.
   RETRY_TTL = 1.minute
+  MAX_BYTES = 32.megabytes
   SNAPSHOT = Rails.root.join("data/catalog.json")
 
   Error = Class.new(StandardError)
@@ -30,6 +31,7 @@ class Catalog
       if entry
         return entry.catalog unless LOCK.try_lock
         begin
+          return @entry.catalog if @entry&.fresh?
           refresh
         ensure
           LOCK.unlock
@@ -64,18 +66,42 @@ class Catalog
     # nil when the fetch failed, :not_modified when the CDN says the catalog is unchanged.
     def fetch_remote(target_url = url, redirects: 3)
       uri = URI(target_url)
+      return nil unless uri.is_a?(URI::HTTP) && uri.host.present?
+
       headers = { "Accept" => "application/json", "User-Agent" => "omarchy-themes-site" }
       headers["If-None-Match"] = @etag if @etag && @last_fetched && target_url == @etag_url
-      res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
-        http.get(uri.request_uri, headers)
+      redirect_to = nil
+      body = nil
+      etag = nil
+      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
+        http.request_get(uri.request_uri, headers) do |res|
+          return :not_modified if res.is_a?(Net::HTTPNotModified)
+          if res.is_a?(Net::HTTPRedirection) && res["location"].present? && redirects.positive?
+            next_uri = URI.join(uri, res["location"])
+            raise Error, "unsafe redirect target" unless next_uri.is_a?(URI::HTTP) && next_uri.host.present?
+            raise Error, "refused HTTPS downgrade redirect" if uri.scheme == "https" && next_uri.scheme != "https"
+
+            redirect_to = next_uri.to_s
+            break
+          end
+          raise Error, "catalog fetch failed: HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
+
+          content_length = res["content-length"]
+          raise Error, "catalog response exceeds #{MAX_BYTES} bytes" if content_length && content_length.to_i > MAX_BYTES
+
+          chunks = String.new(encoding: Encoding::BINARY)
+          res.read_body do |chunk|
+            chunks << chunk
+            raise Error, "catalog response exceeds #{MAX_BYTES} bytes" if chunks.bytesize > MAX_BYTES
+          end
+          body = chunks
+          etag = res["ETag"]
+        end
       end
-      return :not_modified if res.is_a?(Net::HTTPNotModified)
-      if res.is_a?(Net::HTTPRedirection) && res["location"].present? && redirects.positive?
-        return fetch_remote(URI.join(target_url, res["location"]).to_s, redirects: redirects - 1)
-      end
-      raise Error, "catalog fetch failed: HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
-      data = JSON.parse(res.body)
-      @etag = res["ETag"]
+      return fetch_remote(redirect_to, redirects: redirects - 1) if redirect_to
+
+      data = JSON.parse(body)
+      @etag = etag
       @etag_url = target_url
       data
     rescue StandardError => e

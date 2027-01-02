@@ -1,3 +1,4 @@
+require "socket"
 require "test_helper"
 
 class MetricsTest < ActiveSupport::TestCase
@@ -52,5 +53,25 @@ class MetricsTest < ActiveSupport::TestCase
   ensure
     Rails.configuration.x.metrics_url = original_url
     Metrics.define_singleton_method(:fetch_remote, original_fetch)
+  end
+
+  test "fetch_remote rejects non-HTTP URLs and oversized responses" do
+    assert_nil Metrics.fetch_remote("file:///etc/passwd")
+    assert_nil Metrics.fetch_remote("http:///missing-host")
+
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    thread = Thread.new do
+      client = server.accept
+      loop { break if (line = client.gets).nil? || line == "\r\n" }
+      client.write("HTTP/1.1 200 OK\r\nContent-Length: #{Metrics::MAX_BYTES + 1}\r\nConnection: close\r\n\r\n")
+      client.close
+    rescue IOError, Errno::EPIPE, Errno::ECONNRESET
+      nil
+    end
+    assert_nil Metrics.fetch_remote("http://127.0.0.1:#{port}/metrics.json")
+  ensure
+    server&.close
+    thread&.join(1)
   end
 end

@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { ContainerRunner, fetchWithEdgeCache } from "./runtime.mjs";
-import { MetricsStore, isMetricsEndpoint, parseThemeInstallSlug } from "./metrics.mjs";
+import { MetricsStore, isMetricsEndpoint, isValidThemeSlug, parseThemeInstallSlug } from "./metrics.mjs";
 
 const PORT = 8080;
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
@@ -43,7 +43,7 @@ export class ThemeMetrics extends DurableObject<Env> {
       const payload = (await request.json().catch(() => null)) as { slug?: unknown; ip?: unknown } | null;
       const slug = typeof payload?.slug === "string" ? payload.slug : "";
       const ip = typeof payload?.ip === "string" ? payload.ip : "";
-      if (!slug) return new Response("bad request", { status: 400 });
+      if (!isValidThemeSlug(slug)) return new Response("bad request", { status: 400 });
       await this.store.record(slug, ip);
       return new Response(null, { status: 204 });
     }

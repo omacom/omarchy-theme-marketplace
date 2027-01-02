@@ -1,6 +1,8 @@
 const STRIPPED_HEADERS = [
   "forwarded",
   "x-forwarded-host",
+  "x-forwarded-port",
+  "x-forwarded-scheme",
   "x-forwarded-ssl",
 ];
 
@@ -25,9 +27,33 @@ export function shouldBypassEdgeCache(request) {
 /** @param {Response} response */
 export function isCacheableResponse(response) {
   if (response.status !== 200) return false;
+  if (response.headers.has("set-cookie")) return false;
   const cc = (response.headers.get("cache-control") || "").toLowerCase();
-  if (!cc || cc.includes("no-store") || cc.includes("private")) return false;
-  return cc.includes("public");
+  if (!cc) return false;
+
+  let isPublic = false;
+  /** @type {string | undefined} */
+  let sMaxAge;
+  /** @type {string | undefined} */
+  let maxAge;
+  for (const raw of cc.split(",")) {
+    const part = raw.trim();
+    if (!part) continue;
+    const eq = part.indexOf("=");
+    const name = eq === -1 ? part : part.slice(0, eq).trim();
+    const value = eq === -1 ? "" : part.slice(eq + 1).trim().replace(/^"|"$/g, "");
+    if (name === "no-store" || name === "no-cache" || name === "private") return false;
+    if (name === "public") isPublic = true;
+    if (name === "s-maxage") sMaxAge = value;
+    if (name === "max-age") maxAge = value;
+  }
+  if (!isPublic) return false;
+
+  const freshness = sMaxAge !== undefined ? sMaxAge : maxAge;
+  if (freshness !== undefined && (!/^\d+$/.test(freshness) || Number(freshness) <= 0)) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -108,11 +134,17 @@ export class ContainerRunner {
   /** @param {Request} request */
   async fetch(request) {
     const { container, port } = this.config;
-    if (this.starting || !container.running || this.readyImage !== container.images.base) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!this.starting && container.running && this.readyImage === container.images.base) {
+        break;
+      }
       this.starting ??= this.ensureReady().finally(() => {
         this.starting = undefined;
       });
       await this.starting;
+    }
+    if (!container.running || this.readyImage !== container.images.base) {
+      throw new Error("Container image did not stabilize");
     }
     return container.getTcpPort(port).fetch(prepareRequest(request));
   }

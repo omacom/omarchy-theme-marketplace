@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ContainerRunner, buildEdgeCacheKey, fetchWithEdgeCache, prepareRequest } from "./runtime.mjs";
+import { ContainerRunner, buildEdgeCacheKey, fetchWithEdgeCache, isCacheableResponse, prepareRequest } from "./runtime.mjs";
 import { DatabaseSync } from "node:sqlite";
-import { MetricsStore, isMetricsEndpoint, parseThemeInstallSlug } from "./metrics.mjs";
+import { MetricsStore, isMetricsEndpoint, isValidThemeSlug, parseThemeInstallSlug } from "./metrics.mjs";
 
 const dockerignoreLines = new Set(
   readFileSync(new URL("../.dockerignore", import.meta.url), "utf8").split(/\r?\n/),
@@ -92,6 +92,8 @@ test("prepareRequest downgrades scheme to http, preserves host and redirect, str
     headers: {
       forwarded: "proto=http;host=evil.example",
       "x-forwarded-host": "evil.example",
+      "x-forwarded-port": "9999",
+      "x-forwarded-scheme": "http",
       "x-forwarded-ssl": "off",
       "x-forwarded-proto": "http",
       accept: "text/html",
@@ -102,6 +104,8 @@ test("prepareRequest downgrades scheme to http, preserves host and redirect, str
   assert.equal(forwarded.url, "http://themes.omarchy.org/themes?q=nord");
   assert.equal(forwarded.headers.get("forwarded"), null);
   assert.equal(forwarded.headers.get("x-forwarded-host"), null);
+  assert.equal(forwarded.headers.get("x-forwarded-port"), null);
+  assert.equal(forwarded.headers.get("x-forwarded-scheme"), null);
   assert.equal(forwarded.headers.get("x-forwarded-ssl"), null);
   assert.equal(forwarded.headers.get("x-forwarded-proto"), "https");
   assert.equal(forwarded.headers.get("accept"), "text/html");
@@ -171,6 +175,48 @@ test("deploying a new image destroys the stale container and starts the new imag
   assert.equal((await second).status, 200);
   assert.equal(fake.destroys, 1);
   assert.equal(fake.starts, 2);
+});
+
+test("waiting request restarts container when target image changes during startup", async () => {
+  const fake = createFakeContainer("img@sha256:v1");
+  const runner = new ContainerRunner({
+    container: fake.container,
+    port: 8080,
+    inactivityTimeoutMs: 900_000,
+    entrypoint: ["/rails/bin/rails", "server"],
+    env: {},
+    wait: async () => {},
+  });
+
+  const req1 = runner.fetch(new Request("https://themes.omarchy.org/a"));
+  await new Promise((r) => setTimeout(r, 10));
+
+  // Target image updates while v1 is still booting and req2 joins the wait.
+  fake.container.images.base = "img@sha256:v2";
+  const req2 = runner.fetch(new Request("https://themes.omarchy.org/b"));
+  await new Promise((r) => setTimeout(r, 10));
+
+  // Finish v1 health check, then v2 health check.
+  fake.markHealthy();
+  await new Promise((r) => setTimeout(r, 10));
+  fake.markHealthy();
+
+  const [res1, res2] = await Promise.all([req1, req2]);
+  assert.equal(res1.status, 200);
+  assert.equal(res2.status, 200);
+  assert.equal(fake.destroys, 1);
+  assert.equal(fake.starts, 2);
+  assert.equal((await fake.container.inspect())?.image, "img@sha256:v2");
+});
+
+test("isCacheableResponse rejects Set-Cookie, non-token public, no-cache, and zero max-age", () => {
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, max-age=300" } })), true);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, max-age=0, s-maxage=300" } })), true);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, max-age=300", "set-cookie": "s=1" } })), false);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, no-cache, max-age=300" } })), false);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, max-age=0" } })), false);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "public, max-age=300, s-maxage=0" } })), false);
+  assert.equal(isCacheableResponse(new Response("ok", { headers: { "cache-control": "x-public, max-age=300" } })), false);
 });
 
 test("Docker build context excludes Worker wrapper files and local dev secrets", () => {
@@ -298,4 +344,18 @@ test("MetricsStore fills daily totals from installs recorded before they were ke
   await new MetricsStore({ sql }).record("dune", "1.2.3.4", new Date("2026-12-24T12:00:00Z"));
   const restarted = new MetricsStore({ sql });
   assert.deepEqual(restarted.snapshot(new Date("2026-12-24T13:00:00Z")).days, { "2026-12-23": 7, "2026-12-24": 3 });
+});
+
+test("isValidThemeSlug rejects malformed, traversal, and oversized slugs", async () => {
+  assert.equal(isValidThemeSlug("nord"), true);
+  assert.equal(isValidThemeSlug("tokyo_night-2.0+dark"), true);
+  assert.equal(isValidThemeSlug(""), false);
+  assert.equal(isValidThemeSlug("a..b"), false);
+  assert.equal(isValidThemeSlug("A-Upper"), false);
+  assert.equal(isValidThemeSlug("a".repeat(129)), false);
+
+  const sql = createSql();
+  const store = new MetricsStore({ sql, salt: "test-salt" });
+  assert.equal(await store.record("bad..slug", "1.2.3.4", new Date("2026-12-24T12:00:00Z")), false);
+  assert.deepEqual(store.snapshot(new Date("2026-12-24T13:00:00Z")).themes, {});
 });

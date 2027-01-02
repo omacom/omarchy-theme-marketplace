@@ -6,6 +6,7 @@ require "net/http"
 class Metrics
   TTL = 5.minutes
   RETRY_TTL = 1.minute
+  MAX_BYTES = 8.megabytes
 
   Entry = Data.define(:metrics, :expires_at) do
     def fresh? = expires_at > Metrics.clock
@@ -24,6 +25,7 @@ class Metrics
       if entry
         return entry.metrics unless LOCK.try_lock
         begin
+          return @entry.metrics if @entry&.fresh?
           refresh
         ensure
           LOCK.unlock
@@ -54,19 +56,42 @@ class Metrics
 
     def fetch_remote(target_url = url, redirects: 3)
       uri = URI(target_url)
+      return nil unless uri.is_a?(URI::HTTP) && uri.host.present?
+
       headers = { "Accept" => "application/json", "User-Agent" => "omarchy-themes-site" }
       headers["If-None-Match"] = @etag if @etag && @last_fetched && target_url == @etag_url
-      res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 3, read_timeout: 3) do |http|
-        http.get(uri.request_uri, headers)
-      end
-      return :not_modified if res.is_a?(Net::HTTPNotModified)
-      if res.is_a?(Net::HTTPRedirection) && res["location"].present? && redirects.positive?
-        return fetch_remote(URI.join(target_url, res["location"]).to_s, redirects: redirects - 1)
-      end
-      return nil unless res.is_a?(Net::HTTPSuccess)
+      redirect_to = nil
+      body = nil
+      etag = nil
+      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 3, read_timeout: 3) do |http|
+        http.request_get(uri.request_uri, headers) do |res|
+          return :not_modified if res.is_a?(Net::HTTPNotModified)
+          if res.is_a?(Net::HTTPRedirection) && res["location"].present? && redirects.positive?
+            next_uri = URI.join(uri, res["location"])
+            return nil unless next_uri.is_a?(URI::HTTP) && next_uri.host.present?
+            return nil if uri.scheme == "https" && next_uri.scheme != "https"
 
-      data = JSON.parse(res.body)
-      @etag = res["ETag"]
+            redirect_to = next_uri.to_s
+            break
+          end
+          return nil unless res.is_a?(Net::HTTPSuccess)
+
+          content_length = res["content-length"]
+          return nil if content_length && content_length.to_i > MAX_BYTES
+
+          chunks = String.new(encoding: Encoding::BINARY)
+          res.read_body do |chunk|
+            chunks << chunk
+            return nil if chunks.bytesize > MAX_BYTES
+          end
+          body = chunks
+          etag = res["ETag"]
+        end
+      end
+      return fetch_remote(redirect_to, redirects: redirects - 1) if redirect_to
+
+      data = JSON.parse(body)
+      @etag = etag
       @etag_url = target_url
       data
     rescue StandardError => e

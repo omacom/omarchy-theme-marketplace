@@ -107,14 +107,40 @@ class OgImage
 
   def self.fetch(url, redirects: 2)
     uri = URI(url)
-    return unless uri.is_a?(URI::HTTP)
+    return unless uri.is_a?(URI::HTTP) && uri.host.present?
 
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
-                               open_timeout: FETCH_TIMEOUT, read_timeout: FETCH_TIMEOUT) { |http| http.get(uri.request_uri) }
-    case response
-    when Net::HTTPSuccess then response.body if response.body.bytesize <= MAX_BYTES
-    when Net::HTTPRedirection then fetch(URI.join(url, response["location"]).to_s, redirects: redirects - 1) if redirects.positive?
+    redirect_to = nil
+    body = nil
+    Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+                    open_timeout: FETCH_TIMEOUT, read_timeout: FETCH_TIMEOUT) do |http|
+      http.request_get(uri.request_uri) do |response|
+        case response
+        when Net::HTTPSuccess
+          content_length = response["content-length"]
+          return nil if content_length && content_length.to_i > MAX_BYTES
+
+          chunks = String.new(encoding: Encoding::BINARY)
+          response.read_body do |chunk|
+            chunks << chunk
+            return nil if chunks.bytesize > MAX_BYTES
+          end
+          body = chunks
+        when Net::HTTPRedirection
+          if redirects.positive? && response["location"].present?
+            next_uri = URI.join(uri, response["location"])
+            if next_uri.is_a?(URI::HTTP) && next_uri.host.present? && !(uri.scheme == "https" && next_uri.scheme != "https")
+              redirect_to = next_uri.to_s
+            end
+          end
+          break
+        else
+          break
+        end
+      end
     end
+    return fetch(redirect_to, redirects: redirects - 1) if redirect_to
+
+    body
   rescue StandardError => e
     Rails.logger.warn("[og_image] #{url}: #{e.class}: #{e.message}")
     nil

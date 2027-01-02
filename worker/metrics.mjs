@@ -1,7 +1,17 @@
+const THEME_SLUG_RE = /^[a-z0-9_][a-z0-9._+-]{0,127}$/;
 const THEME_INSTALL_RE = /^\/v1\/themes\/([a-z0-9_][a-z0-9._+-]*)\.json$/;
 const CRAWLER_UA_RE = /bot|crawler|spider|facebookexternalhit|slackbot|twitterbot|discordbot|whatsapp|telegrambot|bingpreview/i;
 const MAX_SEEN_KEYS = 50_000;
 const DAY_MS = 86_400_000;
+
+/**
+ * Validate a theme slug before accepting or storing it in metrics.
+ * @param {string} slug
+ * @returns {boolean}
+ */
+export function isValidThemeSlug(slug) {
+  return THEME_SLUG_RE.test(slug) && !slug.includes("..");
+}
 
 /**
  * Extract the theme slug from a live `GET /v1/themes/<slug>.json` install request,
@@ -13,7 +23,7 @@ export function parseThemeInstallSlug(request) {
   if (request.method !== "GET") return null;
   const { pathname } = new URL(request.url);
   const match = THEME_INSTALL_RE.exec(pathname);
-  if (!match || !match[1]) return null;
+  if (!match || !match[1] || !isValidThemeSlug(match[1])) return null;
   const ua = request.headers.get("user-agent") || "";
   if (CRAWLER_UA_RE.test(ua)) return null;
   return match[1];
@@ -107,6 +117,7 @@ export class MetricsStore {
    * @returns {Promise<boolean>}
    */
   async record(slug, ip, now = new Date()) {
+    if (!isValidThemeSlug(slug)) return false;
     this.init();
     const day = utcDay(now);
     if (day !== this.seenDay) {
@@ -115,10 +126,13 @@ export class MetricsStore {
       this.salt = crypto.randomUUID();
     }
 
-    const key = await sha256Hex(`${this.salt}:${day}:${slug}:${ip || "unknown"}`);
-    if (this.seen.has(key)) return false;
-    if (this.seen.size >= MAX_SEEN_KEYS) this.seen.clear();
-    this.seen.add(key);
+    const salt = this.salt;
+    const key = await sha256Hex(`${salt}:${day}:${slug}:${ip || "unknown"}`);
+    if (day === this.seenDay) {
+      if (this.seen.has(key)) return false;
+      if (this.seen.size >= MAX_SEEN_KEYS) this.seen.clear();
+      this.seen.add(key);
+    }
 
     this.sql.exec(
       "INSERT INTO daily_installs (day, slug, count) VALUES (?, ?, 1) ON CONFLICT(day, slug) DO UPDATE SET count = count + 1",

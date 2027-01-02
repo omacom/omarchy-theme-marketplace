@@ -1,3 +1,4 @@
+require "socket"
 require "test_helper"
 
 class CatalogTest < ActiveSupport::TestCase
@@ -160,6 +161,27 @@ class CatalogTest < ActiveSupport::TestCase
       assert_nil theme.added_at
       assert theme.archived?
       assert_equal 1, theme.findings.size
+    end
+
+    test "fetch_remote rejects non-HTTP URLs and oversized responses" do
+      Catalog.define_singleton_method(:fetch_remote, @fetch)
+      assert_nil Catalog.fetch_remote("file:///etc/passwd")
+      assert_nil Catalog.fetch_remote("http:///missing-host")
+
+      server = TCPServer.new("127.0.0.1", 0)
+      port = server.addr[1]
+      thread = Thread.new do
+        client = server.accept
+        loop { break if (line = client.gets).nil? || line == "\r\n" }
+        client.write("HTTP/1.1 200 OK\r\nContent-Length: #{Catalog::MAX_BYTES + 1}\r\nConnection: close\r\n\r\n")
+        client.close
+      rescue IOError, Errno::EPIPE, Errno::ECONNRESET
+        nil
+      end
+      assert_nil Catalog.fetch_remote("http://127.0.0.1:#{port}/catalog.json")
+    ensure
+      server&.close
+      thread&.join(1)
     end
   end
 end

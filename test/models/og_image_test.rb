@@ -1,3 +1,4 @@
+require "socket"
 require "test_helper"
 require "vips"
 
@@ -83,5 +84,41 @@ class OgImageTest < ActiveSupport::TestCase
     assert_not_equal OgImage.theme_key(theme), OgImage.theme_key(pushed)
     themes = @catalog.by_artist("OldJobobo")
     assert_not_equal OgImage.artist_key("OldJobobo", themes), OgImage.artist_key("OldJobobo", themes.first(2))
+  end
+
+  test "fetch rejects non-HTTP schemes, empty hosts, and oversized responses while streaming" do
+    assert_nil OgImage.fetch("file:///etc/passwd")
+    assert_nil OgImage.fetch("http:///no-host")
+
+    with_http_response("HTTP/1.1 200 OK\r\nContent-Length: #{OgImage::MAX_BYTES + 1}\r\nConnection: close\r\n\r\n") do |url|
+      assert_nil OgImage.fetch(url)
+    end
+
+    with_http_response("HTTP/1.1 302 Found\r\nLocation: file:///etc/passwd\r\nConnection: close\r\n\r\n") do |url|
+      assert_nil OgImage.fetch(url)
+    end
+
+    with_http_response("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nPNG!") do |url|
+      assert_equal "PNG!", OgImage.fetch(url)
+    end
+  end
+
+  private
+
+  def with_http_response(raw)
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    thread = Thread.new do
+      client = server.accept
+      loop { break if (line = client.gets).nil? || line == "\r\n" }
+      client.write(raw)
+      client.close
+    rescue IOError, Errno::EPIPE, Errno::ECONNRESET
+      nil
+    end
+    yield "http://127.0.0.1:#{port}/preview.png"
+  ensure
+    server&.close
+    thread&.join(1)
   end
 end

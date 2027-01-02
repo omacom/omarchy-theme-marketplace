@@ -8,9 +8,10 @@ module UiHelper
     ghost: "border-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
     destructive: "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
     link: "border-transparent text-primary underline-offset-4 hover:underline",
-    # Header buttons, after the Omarchy plugin marketplace: quiet while the header sits over the home
-    # hero (`data-over-hero` on the `group/header`, set by header_controller.js), filled with --primary on hover.
-    nav: "border-input bg-secondary font-mono text-[11px] font-semibold tracking-[.05em] text-foreground uppercase hover:border-primary hover:bg-primary hover:text-primary-foreground group-data-[over-hero]/header:border-transparent group-data-[over-hero]/header:bg-transparent group-data-[over-hero]/header:font-normal group-data-[over-hero]/header:text-muted-foreground group-data-[over-hero]/header:hover:border-primary group-data-[over-hero]/header:hover:bg-primary group-data-[over-hero]/header:hover:text-primary-foreground",
+    # Header buttons, after the Omarchy plugin marketplace, filled with --primary on hover. The icon
+    # ones lose their border while the header sits over the home hero (`data-over-hero` on the
+    # `group/header`, set by header_controller.js).
+    nav: "border-input bg-secondary font-mono text-[11px] font-semibold tracking-[.05em] text-foreground uppercase hover:border-primary hover:bg-primary hover:text-primary-foreground",
     nav_icon: "border-border bg-transparent text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground group-data-[over-hero]/header:border-transparent group-data-[over-hero]/header:hover:border-primary"
   }.freeze
 

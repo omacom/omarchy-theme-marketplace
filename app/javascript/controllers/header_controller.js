@@ -2,8 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 
 // Home page only, as on the Omarchy plugin marketplace:
 // - `data-transparent` keeps the header see-through until the page scrolls past 12px;
-// - `data-over-hero` keeps the header buttons quiet (the `nav` button variants) until the hero
-//   has scrolled up behind the header.
+// - `data-over-hero` keeps the header's icon buttons borderless (the `nav_icon` variant) until the
+//   hero has scrolled up behind the header.
 export default class extends Controller {
   connect() {
     this.hero = document.getElementById("home")

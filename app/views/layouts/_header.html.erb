@@ -1,6 +1,6 @@
 <%# On the home page the header is see-through over the hero until the page scrolls (header_controller.js),
-    and its buttons stay quiet until the hero is behind it, as on the Omarchy plugin marketplace;
-    every other page gets the solid header and buttons straight away. %>
+    and its icon buttons have no border until the hero is behind it, as on the Omarchy plugin
+    marketplace; every other page gets the solid header and borders straight away. %>
 <% overlay = current_page?(root_path) 
    # Collections only while there is one to show.
    links = [ [ "Themes", root_path(anchor: "themes"), "themes" ],
@@ -28,7 +28,7 @@
                 class: "flex h-7 pointer-coarse:h-10 items-center pt-0.5 font-mono text-[11px] font-semibold tracking-[.05em] uppercase leading-none transition-colors hover:text-primary #{current ? "text-primary" : "text-muted-foreground"}" %>
         <% end %>
       </nav>
-      <%= ui_button href: guide_path, variant: :nav, size: :nav do %><span>Submit<span class="max-[479px]:sr-only"> a theme</span></span> <span class="max-[479px]:hidden" aria-hidden="true">→</span><% end %>
+      <%= ui_button href: guide_path, variant: :nav, size: :nav do %><span>Submit<span class="max-[479px]:sr-only"> a theme</span></span><% end %>
       <span class="hidden md:contents"><%= render "layouts/theme_toggle" %></span>
       <%= ui_button variant: :nav_icon, size: :icon_sm, class: "md:hidden", "aria-label": "Menu", popovertarget: "site-menu" do %>
         <%= icon :menu, class: "size-[15px] group-has-[:popover-open]/header:hidden" %>

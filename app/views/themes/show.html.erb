@@ -62,7 +62,8 @@
       </div>
       <div class="min-w-0">
         <% if @theme.description.present? %>
-          <p class="mb-3 text-sm leading-relaxed text-pretty text-muted-foreground"><%= @theme.description %></p>
+          <%# Three lines at most, so a long one doesn't push the page down; hovering shows all of it. %>
+          <%= tag.p @theme.description, title: @theme.description, class: "mb-3 line-clamp-3 text-sm leading-relaxed text-pretty text-muted-foreground" %>
         <% end %>
         <div class="flex flex-wrap items-center gap-1.5">
           <% if catalog.new?(@theme) %><%= ui_badge "New" %><% end %>
